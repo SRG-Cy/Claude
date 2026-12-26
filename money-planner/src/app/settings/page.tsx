@@ -63,7 +63,7 @@ export default function Settings() {
   };
   const download = () => {
     const blob = new Blob([JSON.stringify({ exportedOn: today, state: s }, null, 2)], { type: "application/json" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `money-planner-${today}.json`; a.click(); URL.revokeObjectURL(a.href);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `spendable-${today}.json`; a.click(); URL.revokeObjectURL(a.href);
   };
   const csv = () => {
     const blob = new Blob([spendingCsv(s, toMajor)], { type: "text/csv;charset=utf-8" });

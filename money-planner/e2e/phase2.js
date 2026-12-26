@@ -119,7 +119,7 @@ const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   await p.goto(BASE + "/settings");
   const bad = "/tmp/claude-0/s/850039956584/scratchpad/bad.json"; fs.writeFileSync(bad, '{"state":{"bank":"lots"}}');
   await p.getByLabel(/Restore from a backup/).setInputFiles(bad); await p.waitForTimeout(250);
-  ok(await p.getByText(/not a Money Planner backup/).isVisible() && (await state(p)).transactions.length === withExtra, "a bad file is refused and nothing changes");
+  ok(await p.getByText(/not a Spendable backup/).isVisible() && (await state(p)).transactions.length === withExtra, "a bad file is refused and nothing changes");
   await p.getByLabel(/Restore from a backup/).setInputFiles(bkPath); await p.waitForTimeout(250);
   ok(await p.getByText(/Restoring replaces everything/).isVisible() && (await state(p)).transactions.length === withExtra, "a good file asks first, and nothing has changed yet");
   await p.getByRole("button", { name: "Cancel" }).click(); ok((await state(p)).transactions.length === withExtra, "Cancel changes nothing");

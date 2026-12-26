@@ -16,7 +16,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
-        <Link href="/" className="font-semibold">Money Planner</Link>
+        <Link href="/" className="font-semibold">Spendable</Link>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <label className="flex items-center gap-1">
             <span className="sr-only">Show amounts in</span>

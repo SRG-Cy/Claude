@@ -40,7 +40,7 @@ export default function Welcome() {
   return (
     <div className="mx-auto max-w-md p-6">
       <h1 className="text-3xl font-semibold">Know what you can spend today.</h1>
-      <p className="mt-2 text-zinc-600 dark:text-zinc-400">Money Planner keeps back your bills, goals and debts, and tells you what is safe to spend each day until payday. Everything stays in this browser.</p>
+      <p className="mt-2 text-zinc-600 dark:text-zinc-400">Spendable keeps back your bills, goals and debts, and tells you what is safe to spend each day until payday. Everything stays in this browser.</p>
       <form onSubmit={go} className="mt-6 space-y-4" noValidate>
         <Field label="Your currency">
           <select className={inputCls} value={cur} onChange={(e) => setCur(e.target.value as CurrencyCode)}>

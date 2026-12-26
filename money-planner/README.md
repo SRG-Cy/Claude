@@ -1,4 +1,4 @@
-# Money Planner
+# Spendable
 
 A pay-period budgeting app: one number, "what can I spend today", worked out from your bank balance,
 bills due before payday, goal contributions and debt payments.
