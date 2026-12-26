@@ -128,3 +128,32 @@ describe("csv export is safe to open in a spreadsheet", () => {
     }), { numRuns: 2000 });
   });
 });
+
+import { backupSummary, parseBackup } from "../src/lib/store/backup";
+import { sampleState } from "../src/lib/seed/sample";
+describe("restoring a backup", () => {
+  const good = sampleState("2026-12-24");
+  it("accepts what 'Download everything' writes, and a bare state", () => {
+    const a = parseBackup(JSON.stringify({ exportedOn: "2026-12-24", state: good }, null, 2));
+    expect(a.ok && a.value).toEqual(good);
+    const b = parseBackup(JSON.stringify(good));
+    expect(b.ok && b.value).toEqual(good);
+    expect(backupSummary(good)).toMatch(/payments, .* bills, 3 goals, 3 debts and 6 budgets, in USD/);
+  });
+  it("refuses everything else, whole, with a plain message", () => {
+    for (const bad of ["", "not json", "null", "[]", "{}", "42", '{"state":null}', '{"state":{"homeCurrency":"USD"}}', JSON.stringify({ state: { ...good, bank: 1.5 } }), JSON.stringify({ state: { ...good, startedOn: "2026-13-45" } }), JSON.stringify({ state: { ...good, transactions: [{ id: 1 }] } })]) {
+      const r = parseBackup(bad);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.length).toBeGreaterThan(10);
+    }
+    expect(parseBackup("x".repeat(5_000_001)).ok).toBe(false);
+  });
+  it("a state saved before startedOn existed still loads", () => {
+    const { startedOn, ...old } = good; void startedOn;
+    expect(parseBackup(JSON.stringify({ state: old })).ok).toBe(true);
+  });
+  it("survives random garbage without throwing", () => {
+    fc.assert(fc.property(fc.string(), (t) => { parseBackup(t); return true; }), { numRuns: 2000 });
+    fc.assert(fc.property(fc.jsonValue(), (v) => { const r = parseBackup(JSON.stringify(v)); return r.ok === false || typeof r.value === "object"; }), { numRuns: 2000 });
+  });
+});

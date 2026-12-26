@@ -1,4 +1,4 @@
-import { addDays } from "../engine/dates";
+import { addDays, addMonthsClamped } from "../engine/dates";
 import type { Bill, PlannerState, Transaction } from "../engine/types";
 
 export const SAMPLE_TODAY = "2026-12-24";
@@ -17,12 +17,31 @@ export function sampleState(today: string = SAMPLE_TODAY): PlannerState {
   const tx = (id: string, off: number, name: string, category: string, dollars: number): Transaction => ({
     id, date: at(off), name, category, amount: { minor: c(dollars), currency: "USD" }, homeMinor: c(dollars),
   });
+  // Five earlier months so Reports has something to show. They all fall before the current pay period, so
+  // they never change safe-to-spend, the budgets or the balance chart.
+  const startedOn = `${addMonthsClamped(today, -5).slice(0, 7)}-01`;
+  const spend = [[1180, 410, 88, 142, 260], [1090, 372, 120, 96, 0], [1235, 445, 64, 180, 90], [1010, 358, 70, 125, 0], [1150, 399, 150, 110, 75]];
+  const past: Transaction[] = [];
+  const pastBills: Bill[] = [];
+  for (let m = 1; m <= 5; m++) {
+    const base = addMonthsClamped(today, -m);
+    const dayOf = (d: number) => `${base.slice(0, 7)}-${String(d).padStart(2, "0")}`;
+    const [, food, fun, transport, gifts] = spend[m - 1];
+    const row = (k: string, d: number, name: string, category: string, dollars: number) => dollars > 0 ? past.push({ id: `h${m}${k}`, date: dayOf(d), name, category, amount: { minor: c(dollars), currency: "USD" }, homeMinor: c(dollars) }) : 0;
+    row("a", 6, "Groceries", "Food", food); row("b", 14, "Dinner out", "Fun", fun); row("c", 18, "Fuel and fares", "Transport", transport); row("d", 22, "Presents", "Gifts", gifts);
+    pastBills.push({ id: `hb${m}`, name: "Rent", amount: c(980), dueDate: dayOf(1), recurring: false, paidOn: [dayOf(1)] });
+    pastBills.push({ id: `hc${m}`, name: "Other bills", amount: c(250), dueDate: dayOf(3), recurring: false, paidOn: [dayOf(3)] });
+  }
+  // keep history strictly before the current pay period (it starts one month before the next payday)
+  const periodStart = addMonthsClamped(at(14), -1);
+  const before = <T extends { date?: string; dueDate?: string }>(xs: T[]) => xs.filter((x) => (x.date ?? x.dueDate ?? "") < periodStart);
   return {
     homeCurrency: "USD",
     displayCurrency: "USD",
     bank: c(1294),
     pay: { anchor: at(14), frequency: "monthly", income: c(3000) },
     lastRollover: today,
+    startedOn,
     bills: [
       bill("b1", "Phone", 28, 2),
       bill("b2", "Music", 11, 3),
@@ -31,6 +50,7 @@ export function sampleState(today: string = SAMPLE_TODAY): PlannerState {
       bill("b5", "Gym", 32, 12),
       bill("b6", "Insurance", 75, 13),
       bill("b7", "Rent", 980, 19),
+      ...before(pastBills),
     ],
     goals: [
       { id: "g1", name: "Lisbon trip", target: c(900), saved: c(540), perPayday: c(100) },
@@ -57,6 +77,7 @@ export function sampleState(today: string = SAMPLE_TODAY): PlannerState {
       tx("t4", -3, "Desk lamp", "Home", 54),
       tx("t5", -4, "Scarf for Ana", "Gifts", 80),
       tx("t6", -6, "Winter socks", "Clothes", 18),
+      ...before(past),
     ],
   };
 }

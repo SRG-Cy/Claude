@@ -91,7 +91,7 @@ const safe = async (p) => (await p.getByTestId("safe").innerText()).trim();
     await p.getByRole("button", { name: "Add $20 to Rainy day" }).click(); ok((await text(p)).includes("$530 of $600"), "Add $20 moves money into the goal");
     await p.goto(BASE + "/"); eq(await safe(p), "$574", "the bank paid for it: $594 - $20");
     await p.goto(BASE + "/goals"); await p.getByRole("button", { name: "Delete Rainy day" }).click(); await p.goto(BASE + "/"); eq(await safe(p), "$1,144", "deleting the goal returns its $530 to the bank and frees its $40 hold: 574 + 530 + 40");
-    await p.goto(BASE + "/goals"); await p.getByLabel("Goal").fill("Bike"); await p.getByLabel(/^Target/).fill("100"); await p.getByLabel("Saved so far (optional)").fill("500"); await p.getByRole("button", { name: "Add goal" }).click(); ok((await text(p)).includes("cannot be more than the target"), "saved > target rejected");
+    await p.goto(BASE + "/goals"); await p.getByLabel("Goal", { exact: true }).fill("Bike"); await p.getByLabel(/^Target/).fill("100"); await p.getByLabel("Saved so far (optional)").fill("500"); await p.getByRole("button", { name: "Add goal" }).click(); ok((await text(p)).includes("cannot be more than the target"), "saved > target rejected");
     await p.goto(BASE + "/spending"); await p.getByLabel("Search payments").fill("lamp"); ok((await text(p)).includes("Desk lamp") && !(await text(p)).includes("Train pass"), "search filters");
     await p.getByLabel("Search payments").fill(""); await p.getByRole("button", { name: /^Gifts/ }).click(); ok((await text(p)).includes("The list shows Gifts only"), "category chip filters");
     await p.getByRole("button", { name: "Remove Scarf for Ana" }).click(); ok(!(await text(p)).includes("Scarf for Ana"), "remove works");

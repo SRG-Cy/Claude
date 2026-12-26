@@ -2,11 +2,13 @@
 import { useState } from "react";
 import { Btn, Card, Field, fmtDate, inputCls } from "@/components/ui";
 import { CURRENCIES, CURRENCY_CODES, toMajor, toMinor } from "@/lib/currency/money";
-import { CSV_BOM, csvNumber, csvText } from "@/lib/engine/csv";
+import { spendingCsv } from "@/lib/engine/csv";
 import type { CurrencyCode, Frequency } from "@/lib/engine/types";
 import { checkAmount, checkDate } from "@/lib/engine/validate";
 import { sampleState } from "@/lib/seed/sample";
 import { useApp } from "@/lib/store/AppProvider";
+import { backupSummary, parseBackup } from "@/lib/store/backup";
+import type { PlannerState } from "@/lib/engine/types";
 import { STATE_KEY, RATES_KEY } from "@/lib/store/storage";
 
 export default function Settings() {
@@ -18,6 +20,19 @@ export default function Settings() {
   const [bank, setBank] = useState(String(toMajor(s.bank, s.homeCurrency))); const [payErr, setPayErr] = useState<Record<string, string>>({}); const [saved, setSaved] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<null | "sample" | "erase">(null);
   const cross = s.displayCurrency !== s.homeCurrency;
+  const [restore, setRestore] = useState<PlannerState | null>(null); const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
+  const pickBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = ""; // so choosing the same file again still fires
+    setRestore(null); setRestoreMsg(null);
+    if (!f) return;
+    const r = parseBackup(await f.text().catch(() => ""));
+    if (r.ok) setRestore(r.value); else setRestoreMsg(r.error);
+  };
+  const doRestore = () => {
+    if (!restore) return;
+    dispatch({ type: "replace", state: restore }); dispatch({ type: "rollover", today });
+    setRestore(null); setRestoreMsg("Restored. Paydays since the backup was made have been processed.");
+  };
 
   const switchHome = () => {
     const r = ratesFor(s.homeCurrency);
@@ -51,9 +66,7 @@ export default function Settings() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `money-planner-${today}.json`; a.click(); URL.revokeObjectURL(a.href);
   };
   const csv = () => {
-    const head = ["Date", "What", "Budget", "Amount", "Currency"].map(csvText).join(",");
-    const rows = s.transactions.map((t) => [csvText(t.date), csvText(t.name), csvText(t.category), csvNumber(toMajor(t.amount.minor, t.amount.currency)), csvText(t.amount.currency)].join(","));
-    const blob = new Blob([CSV_BOM + [head, ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([spendingCsv(s, toMajor)], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "spending.csv"; a.click(); URL.revokeObjectURL(a.href);
   };
   const reset = (kind: "sample" | "erase") => {
@@ -105,6 +118,16 @@ export default function Settings() {
       <Card title="Your data">
         <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">Everything is saved in this browser only. Download a copy now and then.</p>
         <div className="flex flex-wrap gap-2"><Btn variant="ghost" onClick={download}>Download everything (JSON)</Btn><Btn variant="ghost" onClick={csv}>Download spending (CSV)</Btn></div>
+        <div className="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          <Field label="Restore from a backup (JSON)"><input type="file" accept=".json,application/json" className={inputCls} onChange={pickBackup} /></Field>
+          {restore && (
+            <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+              <span>This backup has {backupSummary(restore)}. Restoring replaces everything you have now. Sure?</span>
+              <Btn variant="danger" onClick={doRestore}>Yes, restore it</Btn><Btn variant="ghost" onClick={() => setRestore(null)}>Cancel</Btn>
+            </div>
+          )}
+          {restoreMsg && <p role="status" className="mt-3 text-sm">{restoreMsg}</p>}
+        </div>
       </Card>
 
       <Card title="Start over">

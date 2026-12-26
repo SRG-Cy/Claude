@@ -14,7 +14,7 @@ Before publishing, this must be done (see `tests/fixtures/demoSample.ts` for why
 3. Update the browser checks in `e2e/run.js`, which assert the sample's numbers, and run everything again.
 4. Move this folder to its own repository.
 
-## Status: Phase 1 (usable app)
+## Status: Phase 2 (feature complete except accounts and sync)
 
 Working: Overview (safe to spend, daily allowance, quick-add, coming up, balance chart, budgets, goals, latest),
 Spending (search, filter by budget, recategorise, remove), Bills (add, repeat monthly, mark paid, overdue),
@@ -23,8 +23,11 @@ first-run setup or sample data. Amounts can be shown in USD, EUR or INR with dai
 type your own rate. Data is saved in the browser (localStorage). Payday is processed automatically: income arrives,
 goals and debts are paid from the bank.
 
-Not built yet (Phase 2): Debts and Reports tabs (their numbers are already in the engine), "what if" sliders,
-CSV import, accounts and sync.
+Phase 2 added: Debts (payoff dates, interest, which to pay first, a "what if I paid more?" slider, pay now), Reports (6-month
+chart, share of pay kept, month by month with a breakdown, own and owe), a "what if I saved more?" slider on Goals, and
+restore from a JSON backup. The sample data now has five months of history so Reports has something to show.
+
+Not built yet: accounts and sync, a PWA with reminders, goal images, CSV import.
 
 ## Rules worth knowing
 
@@ -44,7 +47,7 @@ CSV import, accounts and sync.
 - `npm run e2e` (after `npm run build && npm start`): drives the real app in Chromium with mocked exchange rates
   (`LIVE=1` calls the real providers). `npm run a11y`: axe-core audit of every page, phone and desktop, light and dark.
   `npm run e2e:deep`: hostile text, two tabs, 2,000 payments, a 320 px screen, 200% text, full storage, double clicks. `npm run e2e:tz`: "today" across 13 time zone and daylight-saving cases, checked against the time-zone database. All need Playwright.
-- `npm run mutate`: breaks the code in 47 deliberate ways, one at a time; every one must make the tests fail.
+- `npm run mutate`: breaks the code in deliberate ways (47 before Phase 2; the Phase 2 additions are listed in scripts/mutate.py), one at a time; every one must make the tests fail.
   Run it on a green suite only.
 - `npm run coverage`, `npm run live-rates` (calls the real rate providers; needs internet).
 
@@ -61,7 +64,8 @@ CSV import, accounts and sync.
 
 ## Known gaps
 
-- `debtPayoff` assumes 12 periods a year unless the caller passes `periodsPerYear(frequency)` (the rollover does).
+- `debtPayoff` assumes 12 periods a year unless the caller passes `periodsPerYear(frequency)` (the rollover and the Debts page do). A payoff longer than 1,200 paydays is reported as "never".
+- Reports count pay from when tracking began using your *current* pay amount, so a pay rise is not reflected in past months. A month in progress always looks better than it will end up.
 - No plausibility check on fetched rates (a provider returning INR 8500 per USD would be accepted).
 - No weekend/holiday shift for paydays. A bill is dated on one day of the month; there is no "last day" rule beyond clamping.
 - Data lives only in one browser. Download a JSON copy from Settings; there is no import yet.

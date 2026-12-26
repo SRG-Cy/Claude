@@ -16,6 +16,10 @@ export type Action =
   | { type: "removeGoal"; id: string }
   | { type: "contributeGoal"; id: string; amount: number }
   | { type: "nudgeGoal"; id: string; delta: number }
+  | { type: "addDebt"; debt: Debt }
+  | { type: "removeDebt"; id: string }
+  | { type: "nudgeDebt"; id: string; delta: number }
+  | { type: "payDebt"; id: string; amount: number }
   | { type: "addBudget"; category: string; limit: number }
   | { type: "removeBudget"; category: string }
   | { type: "nudgeBudget"; category: string; delta: number }
@@ -34,7 +38,7 @@ export function emptyState(today: ISODate, over: Partial<PlannerState> = {}): Pl
     pay: { anchor: today, frequency: "monthly", income: 0 },
     transactions: [], bills: [], goals: [], debts: [],
     budgets: ["Food", "Fun", "Transport", "Home", "Gifts", "Clothes"].map((category) => ({ category, limit: 0 })),
-    lastRollover: today, ...over,
+    lastRollover: today, startedOn: today, ...over,
   };
 }
 
@@ -90,6 +94,16 @@ export function reduce(s: PlannerState, a: Action): PlannerState {
     case "nudgeGoal":
       return { ...s, goals: s.goals.map((g) => (g.id === a.id ? { ...g, perPayday: Math.max(0, g.perPayday + a.delta) } : g)) };
 
+    case "addDebt": return s.debts.some((d) => d.id === a.debt.id) ? s : { ...s, debts: [...s.debts, a.debt] };
+    case "removeDebt": return { ...s, debts: s.debts.filter((d) => d.id !== a.id) };
+    case "nudgeDebt": return { ...s, debts: s.debts.map((d) => (d.id === a.id ? { ...d, perPayday: Math.max(0, d.perPayday + a.delta) } : d)) };
+    case "payDebt": {
+      // an extra payment now: bank -> debt, never more than what is owed
+      const d = s.debts.find((x) => x.id === a.id);
+      if (!d || a.amount <= 0) return s;
+      const pay = Math.min(a.amount, Math.max(0, d.balance));
+      return pay === 0 ? s : { ...s, bank: s.bank - pay, debts: s.debts.map((x) => (x.id === a.id ? { ...x, balance: x.balance - pay } : x)) };
+    }
     case "addBudget": return s.budgets.some((b) => b.category.toLowerCase() === a.category.toLowerCase()) ? s : { ...s, budgets: [...s.budgets, { category: a.category, limit: a.limit }] };
     case "removeBudget": return { ...s, budgets: s.budgets.filter((b) => b.category !== a.category) };
     case "nudgeBudget": return { ...s, budgets: s.budgets.map((b) => (b.category === a.category ? { ...b, limit: Math.max(0, b.limit + a.delta) } : b)) };

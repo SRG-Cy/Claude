@@ -15,6 +15,7 @@ export function isPlannerState(x: unknown): x is PlannerState {
   if (!x || typeof x !== "object") return false;
   const s = x as Record<string, unknown>;
   if (!isCur(s.homeCurrency) || !isCur(s.displayCurrency) || !isInt(s.bank) || !isValidISODate(s.lastRollover)) return false;
+  if (s.startedOn !== undefined && !isValidISODate(s.startedOn)) return false;
   const p = s.pay as Record<string, unknown> | undefined;
   if (!p || !isValidISODate(p.anchor) || !["weekly", "biweekly", "monthly"].includes(p.frequency as string) || !isInt(p.income)) return false;
   if (![s.transactions, s.bills, s.goals, s.debts, s.budgets].every(arr)) return false;

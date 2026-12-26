@@ -83,7 +83,8 @@ const quick = async (p, text) => { await p.getByLabel("Add spending").fill(text)
   {
     const ctx = await b.newContext({ viewport: { width: 320, height: 640 } }); await mockRates(ctx); const p = await ctx.newPage(); await sample(p);
     await quick(p, "an extremely long payment description that keeps going and going without any spaces at all supercalifragilisticexpialidocious_supercalifragilisticexpialidocious 12 food");
-    for (const r of ["/", "/spending", "/budgets", "/bills", "/goals", "/settings"]) {
+    await p.goto(BASE + "/debts"); await p.getByLabel("Debt", { exact: true }).fill("Supercalifragilisticexpialidocious_x"); await p.getByLabel(/Amount owed/).fill("500"); await p.getByLabel(/Pay each payday/).fill("50"); await p.getByRole("button", { name: "Add debt" }).click(); await p.waitForTimeout(200);
+    for (const r of ["/", "/spending", "/budgets", "/bills", "/goals", "/debts", "/reports", "/settings"]) {
       await p.goto(BASE + r); await p.waitForTimeout(300);
       const o = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
       ok(o.sw <= o.cw, `${r} has no sideways scroll at 320 px (${o.sw} vs ${o.cw})`);
@@ -91,7 +92,7 @@ const quick = async (p, text) => { await p.getByLabel("Add spending").fill(text)
     await ctx.close();
     const c2 = await b.newContext({ viewport: { width: 390, height: 800 } }); await mockRates(c2); const q = await c2.newPage(); await sample(q);
     await q.addStyleTag({ content: "html{font-size:32px !important}" });
-    for (const r of ["/", "/bills"]) { await q.goto(BASE + r); await q.addStyleTag({ content: "html{font-size:32px !important}" }); await q.waitForTimeout(300); const o = await q.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(o <= 1, `${r} survives 200% text (overflow ${o}px)`); }
+    for (const r of ["/", "/bills", "/debts", "/reports", "/goals"]) { await q.goto(BASE + r); await q.addStyleTag({ content: "html{font-size:32px !important}" }); await q.waitForTimeout(300); const o = await q.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(o <= 1, `${r} survives 200% text (overflow ${o}px)`); }
     await c2.close();
   }
 

@@ -5,6 +5,10 @@ import { formatMinor, toMinor } from "../lib/currency/money";
 import type { CurrencyCode } from "../lib/engine/types";
 
 export const fmtDate = (iso: string) => parseISO(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+/** Like fmtDate, but adds the year when it is not the current one, so "Jun 7" a year away is not misread. */
+export const fmtDateY = (iso: string, today: string) => parseISO(iso).toLocaleDateString(undefined, iso.slice(0, 4) === today.slice(0, 4) ? { month: "short", day: "numeric", timeZone: "UTC" } : { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+/** "November 2026" from "2026-11". */
+export const fmtMonth = (m: string, style: "long" | "short" = "long") => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1)).toLocaleDateString(undefined, style === "long" ? { month: "long", year: "numeric", timeZone: "UTC" } : { month: "short", timeZone: "UTC" });
 
 /** A comfortable "one tap" amount in each currency, in major units. */
 export const STEP: Record<CurrencyCode, number> = { USD: 10, EUR: 10, INR: 500 };
@@ -63,3 +67,17 @@ export function Bar({ pct, tone = "ok", label }: { pct: number; tone?: "ok" | "w
 export const toneFor = (pct: number) => (pct >= 100 ? "bad" : pct >= 80 ? "warn" : "ok") as "ok" | "warn" | "bad";
 
 export const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+
+/** A labelled slider for "what if" questions. The value is read out as text, e.g. "$30 more each payday". */
+export function Slider({ label, value, min = 0, max, step, onChange, text }: { label: string; value: number; min?: number; max: number; step: number; onChange: (v: number) => void; text: string }) {
+  const id = useId();
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between text-sm">
+        <label htmlFor={id} className="text-zinc-600 dark:text-zinc-400">{label}</label>
+        <output htmlFor={id} className="font-medium tabular-nums">{text}</output>
+      </div>
+      <input id={id} type="range" min={min} max={max} step={step} value={value} aria-valuetext={text} onChange={(e) => onChange(Number(e.target.value))} className="h-6 w-full accent-emerald-700 dark:accent-emerald-400" />
+    </div>
+  );
+}

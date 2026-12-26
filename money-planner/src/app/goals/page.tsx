@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Bar, Btn, Card, Field, STEP, TAP, fmtDate, inputCls, nice, uid } from "@/components/ui";
+import { Bar, Btn, Card, Field, Slider, STEP, TAP, fmtDate, fmtDateY, inputCls, nice, uid } from "@/components/ui";
+import { goalWhatIf, paydayNumber } from "@/lib/engine/insights";
 import { goalPaydays, goalReadyDate } from "@/lib/engine/planner";
 import { checkAmount, checkName } from "@/lib/engine/validate";
 import { useApp } from "@/lib/store/AppProvider";
@@ -9,6 +10,10 @@ export default function Goals() {
   const { state: s, today, fmt, dispatch, toHome } = useApp();
   const [name, setName] = useState(""); const [target, setTarget] = useState(""); const [saved, setSaved] = useState(""); const [per, setPer] = useState("");
   const [errs, setErrs] = useState<Record<string, string>>({});
+  const [pick, setPick] = useState(""); const [extra, setExtra] = useState(0); // what-if: extra per payday, major units of the display currency
+  const open = s.goals.filter((g) => g.saved < g.target);
+  const wGoal = open.find((g) => g.id === pick) ?? open[0] ?? null;
+  const wi = wGoal && extra > 0 ? goalWhatIf(wGoal, toHome(extra) ?? 0) : null;
   const step = toHome(STEP[s.displayCurrency]) ?? 0;
   const tap = toHome(TAP[s.displayCurrency]) ?? 0;
   const dStep = nice(STEP[s.displayCurrency], s.displayCurrency), dTap = nice(TAP[s.displayCurrency], s.displayCurrency);
@@ -69,6 +74,22 @@ export default function Goals() {
         )}
         {s.goals.length > 0 && <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">Deleting a goal returns what you saved in it to the bank.</p>}
       </Card>
+
+      {wGoal && (
+        <Card title="What if you saved more?">
+          <div className="space-y-3">
+            {open.length > 1 && <Field label="Goal to try it on"><select className={inputCls} value={wGoal.id} onChange={(e) => setPick(e.target.value)}>{open.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></Field>}
+            <Slider label={`Extra each payday for ${wGoal.name}`} value={extra} max={STEP[s.displayCurrency] * 10} step={STEP[s.displayCurrency] / 2} onChange={setExtra} text={`${nice(extra, s.displayCurrency)} more`} />
+            <p className="min-h-12" aria-live="polite">
+              {!wi ? "Move the slider to see how much sooner you would get there."
+                : wi.alt === null ? "Still not enough to reach it."
+                : wi.base === null ? `${wGoal.name} would be ready ${fmtDateY(paydayNumber(s, today, wi.alt), today)}. At the moment you are not saving anything towards it.`
+                : wi.sooner === 0 ? "No difference at this amount."
+                : `${wGoal.name} would be ready ${fmtDateY(paydayNumber(s, today, wi.alt), today)} instead of ${fmtDateY(paydayNumber(s, today, wi.base), today)}, ${wi.sooner} ${wi.sooner === 1 ? "payday" : "paydays"} sooner.`}
+            </p>
+          </div>
+        </Card>
+      )}
 
       <Card title="Add a goal">
         <form onSubmit={add} className="grid gap-3 sm:grid-cols-2" noValidate>

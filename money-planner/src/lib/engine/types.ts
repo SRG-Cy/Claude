@@ -77,5 +77,7 @@ export interface PlannerState {
   budgets: Budget[];
   /** The last date paydays were processed up to (income received, goals and debts paid). */
   lastRollover: ISODate;
+  /** The day tracking began. Reports never show months before it. Older saves may lack it. */
+  startedOn?: ISODate;
   manualRate?: ManualRate;
 }

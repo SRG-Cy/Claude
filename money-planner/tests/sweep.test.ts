@@ -7,9 +7,30 @@ import type { PlannerState } from "../src/lib/engine/types";
 import { convertMinor, money, type Rates } from "../src/lib/currency/money";
 import { reduce, type Action } from "../src/lib/store/reducer";
 import { isPlannerState } from "../src/lib/store/storage";
+import { debtLines, monthlyReport } from "../src/lib/engine/insights";
+import { sampleState } from "../src/lib/seed/sample";
 import { demoState } from "./fixtures/demoSample";
 
 const rates = (inr = 90, eur = 0.9): Rates => ({ base: "USD", asOf: "x", fetchedAt: 0, source: "t", rates: { USD: 1, EUR: eur, INR: inr } });
+
+describe("reports on every calendar day for three years", () => {
+  it("the sample's report is well-formed on any date: six ordered months ending now, exact arithmetic, nothing NaN", () => {
+    const bad: string[] = [];
+    for (let i = 0; i < 1096; i++) {
+      const today = addDays("2026-01-01", i);
+      const s = sampleState(today);
+      const r = monthlyReport(s, today);
+      const months = r.map((m) => m.month);
+      const sorted = [...months].sort();
+      const ok = r.length === 6 && months.join() === sorted.join() && months.at(-1) === today.slice(0, 7)
+        && r.every((m) => m.kept === m.income - m.bills - m.spending && [m.income, m.bills, m.spending].every((n) => Number.isInteger(n) && n >= 0) && (m.share === null || Number.isFinite(m.share)) && m.income % 300000 === 0);
+      // history must never leak into the headline numbers
+      const o = overview(s, today);
+      if (!ok || o.safeToSpend !== 59400 || o.perDay !== 4242) bad.push(`${today}: ${r.length} months, safe ${o.safeToSpend}`);
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+  });
+});
 
 describe("every calendar day for three years", () => {
   it("the relative sample gives the same answer on any date (month ends, leap day, year ends, DST)", () => {
@@ -70,6 +91,10 @@ const arbAction = (s: PlannerState): fc.Arbitrary<Action> => {
     fc.record({ type: fc.constant("removeBudget" as const), category: fc.constantFrom(...cats) }),
     fc.record({ type: fc.constant("nudgeBudget" as const), category: fc.constantFrom(...cats), delta: fc.integer({ min: -99999, max: 99999 }) }),
     fc.record({ type: fc.constant("moveBudget" as const), from: fc.constantFrom(...cats), to: fc.constantFrom(...cats), amount: fc.integer({ min: -5, max: 9_000_000 }) }),
+    fc.record({ type: fc.constant("addDebt" as const), debt: fc.record({ id: fc.uuid(), name: fc.string({ minLength: 1, maxLength: 8 }), balance: amt, apr: fc.double({ min: 0, max: 60, noNaN: true }), perPayday: amt }) }),
+    fc.record({ type: fc.constant("removeDebt" as const), id: arbId(s.debts.map((d) => d.id)) }),
+    fc.record({ type: fc.constant("nudgeDebt" as const), id: arbId(s.debts.map((d) => d.id)), delta: fc.integer({ min: -99999, max: 99999 }) }),
+    fc.record({ type: fc.constant("payDebt" as const), id: arbId(s.debts.map((d) => d.id)), amount: fc.integer({ min: -10, max: 9_000_000 }) }),
     fc.record({ type: fc.constant("setBank" as const), bank: fc.integer({ min: -9_000_000, max: 9_000_000 }) }),
     fc.record({ type: fc.constant("setDisplay" as const), currency: cur }),
     fc.record({ type: fc.constant("changeHome" as const), currency: cur, rates: fc.integer({ min: 60, max: 120 }).map((n) => rates(n)) }),
@@ -92,6 +117,8 @@ describe("state machine: any sequence of any actions", () => {
         const o = overview(s, today);
         for (const n of [o.safeToSpend, o.perDay, o.billsDue, o.goalsHold, o.debtsHold, o.daysLeft]) if (!Number.isInteger(n)) throw new Error(`non-integer ${n} after ${a.type}`);
         const { points } = projectBalance(s, today);
+        for (const r of monthlyReport(s, today)) if (![r.income, r.bills, r.spending, r.kept].every(Number.isInteger) || (r.share !== null && !Number.isFinite(r.share))) throw new Error(`bad report row after ${a.type}: ${JSON.stringify(r)}`);
+        for (const l of debtLines(s, today)) if (l.paydays !== null && (!Number.isInteger(l.paydays) || l.paydays < 0 || !l.payoffDate)) throw new Error(`bad debt line after ${a.type}`);
         if (points.some((p) => !Number.isInteger(p.balance))) throw new Error(`non-integer balance after ${a.type}`);
         if (s.goals.some((g) => g.saved < 0 || g.perPayday < 0) || s.budgets.some((b) => b.limit < 0) || s.debts.some((d) => d.balance < 0)) throw new Error(`negative amount after ${a.type}`);
       }

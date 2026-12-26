@@ -26,6 +26,36 @@ M=[
 ("csv","guard forgets the at sign","/^[=+\\-@\\t\\r]/","/^[=+\\-\\t\\r]/"),
 ("csv","quotes not doubled",'.replace(/"/g, \'""\')',".replace(/\"/g, '\"')"),
 ("csv","NaN written as a number","return Number.isFinite(n) ? String(n) : '\"\"';","return String(n);"),
+("insights","debt order: lowest interest first","b.apr - a.apr || a.balance - b.balance","a.apr - b.apr || a.balance - b.balance"),
+("insights","debt order: ignores the balance tie-break","b.apr - a.apr || a.balance - b.balance ||","b.apr - a.apr ||"),
+("insights","debt order: includes paid-off debts","const open = debts.filter((d) => d.balance > 0);","const open = debts;"),
+("insights","what-if extra can be negative","perPayday: d.perPayday + Math.max(0, extra) }, ppy)","perPayday: d.perPayday + extra }, ppy)"),
+("insights","interest saved backwards","interestSaved: base.paydays !== null ? base.interest - alt.interest : null,","interestSaved: base.paydays !== null ? alt.interest - base.interest : null,"),
+("insights","paydays sooner backwards","paydaysSooner: base.paydays !== null && alt.paydays !== null ? base.paydays - alt.paydays : null,","paydaysSooner: base.paydays !== null && alt.paydays !== null ? alt.paydays - base.paydays : null,"),
+("insights","goal sooner backwards","sooner: base !== null && alt !== null ? base - alt : null","sooner: base !== null && alt !== null ? alt - base : null"),
+("insights","debt lines ignore the pay frequency","const ppy = periodsPerYear(s.pay.frequency);\n  return s.debts","const ppy = 12;\n  return s.debts"),
+("insights","payoff date off by one payday","return n <= 0 ? today : paydaysAfter(s.pay, today, n)[n - 1];","return n <= 0 ? today : paydaysAfter(s.pay, today, n + 1)[n];"),
+("insights","stuck reason swapped","debt.apr > 0 && debt.perPayday <= debt.balance","debt.apr > 0 && debt.perPayday > debt.balance"),
+("insights","report counts pay not yet received","paydaysAfter(s.pay, addDays(rangeFrom, -1), 400).filter((d) => d <= today)","paydaysAfter(s.pay, addDays(rangeFrom, -1), 400)"),
+("insights","report shows months before tracking began","if (monthEnd(m) >= startDay) list.push(m);","list.push(m);"),
+("insights","report: kept ignores bills","const kept = income - bills - spending;","const kept = income - spending;"),
+("insights","report: share divides by spending","share: income > 0 ? kept / income : null","share: income > 0 ? kept / spending : null"),
+("insights","report: unpaid bills counted","filter((o) => o.paid && o.date <= today).length * b.amount, 0);\n    const spending","filter((o) => o.date <= today).length * b.amount, 0);\n    const spending"),
+("insights","rating: 20% is not strong","return share >= 0.2 ? \"Strong\"","return share > 0.2 ? \"Strong\""),
+("insights","rating: 0% is overspent","share >= 0 ? \"Thin\"","share > 0 ? \"Thin\""),
+("insights","tracking starts at the latest record","dates.reduce((a, b) => (a < b ? a : b))","dates.reduce((a, b) => (a > b ? a : b))"),
+("insights","net worth ignores an overdrawn bank","Math.max(0, -s.bank);\n  return { own","0;\n  return { own"),
+("insights","net worth counts a negative bank as owned","const own = Math.max(0, s.bank) +","const own = s.bank +"),
+("insights","month breakdown forgets the bills","(n, b) => n + billOccurrences(b, from, to).filter((o) => o.paid && o.date <= today).length * b.amount, 0);\n  return { categories","(n, b) => n + 0, 0);\n  return { categories"),
+("reducer","extra debt payment not capped at the balance","const pay = Math.min(a.amount, Math.max(0, d.balance));","const pay = a.amount;"),
+("reducer","extra debt payment leaves the bank alone","bank: s.bank - pay, debts:","bank: s.bank, debts:"),
+("reducer","debt payment can be negative","if (!d || a.amount <= 0) return s;\n      const pay","if (!d) return s;\n      const pay"),
+("reducer","debt nudge can go below zero","perPayday: Math.max(0, d.perPayday + a.delta) } : d)) };\n    case \"payDebt\"","perPayday: d.perPayday + a.delta } : d)) };\n    case \"payDebt\""),
+("reducer","duplicate debt ids accepted","s.debts.some((d) => d.id === a.debt.id) ? s : { ...s, debts","false ? s : { ...s, debts"),
+("backup","size limit removed","if (text.length > MAX_BACKUP_BYTES)","if (false)"),
+("backup","backup is not validated","if (!isPlannerState(candidate)) return","if (false) return"),
+("backup","wrapped backups not unwrapped","const candidate = j && typeof j === \"object\" && \"state\" in j ? (j as { state: unknown }).state : j;","const candidate = j;"),
+("csv","no byte-order mark","return CSV_BOM + [head","return [head"),
 ("reducer","paying a bill adds to the bank","bank: s.bank + (a.paid ? -b.amount : b.amount),","bank: s.bank + (a.paid ? b.amount : -b.amount),"),
 ("reducer","transaction does not touch the bank","bank: s.bank - t.homeMinor };\n    }\n    case \"removeTransaction\"","bank: s.bank };\n    }\n    case \"removeTransaction\""),
 ("reducer","removing a transaction does not refund","bank: s.bank + t.homeMinor }","bank: s.bank }"),
@@ -50,9 +80,13 @@ M=[
 ("storage","fractional money accepted","Number.isInteger(n) && Math.abs(n) < 1e14","typeof n === \"number\" && Math.abs(n) < 1e14"),
 ("rates","transaction home value not locked (uses 1:1)","homeMinor: convertMinor(t.amount.minor, t.amount.currency, home, rates)","homeMinor: t.amount.minor"),
 ]
-path={'reducer':'src/lib/store/reducer.ts','planner2':'src/lib/engine/planner.ts','quick':'src/lib/engine/quickAdd.ts','validate':'src/lib/engine/validate.ts','storage':'src/lib/store/storage.ts','csv':'src/lib/engine/csv.ts','planner':'src/lib/engine/planner.ts','dates':'src/lib/engine/dates.ts','money':'src/lib/currency/money.ts','rates':'src/lib/currency/rates.ts'}
+path={'reducer':'src/lib/store/reducer.ts','planner2':'src/lib/engine/planner.ts','quick':'src/lib/engine/quickAdd.ts','validate':'src/lib/engine/validate.ts','storage':'src/lib/store/storage.ts','csv':'src/lib/engine/csv.ts','insights':'src/lib/engine/insights.ts','backup':'src/lib/store/backup.ts','planner':'src/lib/engine/planner.ts','dates':'src/lib/engine/dates.ts','money':'src/lib/currency/money.ts','rates':'src/lib/currency/rates.ts'}
 # fix placeholder mutation 2 (bills due on payday counted)
 M[1]=("planner","bills due ON payday counted","periodStart(s.pay, today), addDays(payday, -1)).filter","periodStart(s.pay, today), payday).filter")
+# crash recovery: if an earlier run was killed mid-way, .src_backup still holds the pristine source. Restore it first.
+if os.path.isdir(root+'/.src_backup'):
+  print('found a backup from an interrupted run: restoring it before starting')
+  shutil.copytree(root+'/.src_backup',root+'/src',dirs_exist_ok=True); shutil.rmtree(root+'/.src_backup')
 shutil.copytree(root+'/src',root+'/.src_backup',dirs_exist_ok=True)
 survived=[]
 try:
