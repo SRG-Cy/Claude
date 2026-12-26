@@ -21,7 +21,8 @@ describe("conversion", () => {
   it("formats with each currency's own grouping", () => {
     expect(formatMinor(10000000, "INR")).toBe("₹1,00,000.00");
     expect(formatMinor(123456, "USD")).toBe("$1,234.56");
-    expect(formatMinor(123456, "EUR")).toContain("1.234,56");
+    expect(formatMinor(123456, "EUR")).toBe("€1,234.56");
+    expect(formatMinor(123456, "EUR", { locale: "de-DE" })).toContain("1.234,56"); // a caller can still ask for local style
     expect(formatMinor(4200, "USD", { compact: true })).toBe("$42");
   });
 });

@@ -3,14 +3,17 @@
 A pay-period budgeting app: one number, "what can I spend today", worked out from your bank balance,
 bills due before payday, goal contributions and debt payments.
 
-## Status: Phase 0 (foundation)
+## Status: Phase 1 (usable app)
 
-- Next.js + TypeScript + Tailwind app shell with the seven tabs (only Overview shows real numbers).
-- `src/lib/engine`: pure, tested calculation engine (pay periods, recurring bills, safe to spend,
-  daily allowance, status, balance projection, budget usage, goal and debt timelines).
-- `src/lib/currency`: USD / EUR / INR money type, formatting, conversion, daily rate fetching with
-  cache and offline fallback, manual rate override.
-- `src/lib/seed/sample.ts`: sample data that reproduces the reference demo ($594 safe, about $42/day).
+Working: Overview (safe to spend, daily allowance, quick-add, coming up, balance chart, budgets, goals, latest),
+Spending (search, filter by budget, recategorise, remove), Bills (add, repeat monthly, mark paid, overdue),
+Budgets (limits, +/-, move money, add/delete), Goals (contribute, per-payday, add/delete), Settings, and a
+first-run setup or sample data. Amounts can be shown in USD, EUR or INR with daily exchange rates, and you can
+type your own rate. Data is saved in the browser (localStorage). Payday is processed automatically: income arrives,
+goals and debts are paid from the bank.
+
+Not built yet (Phase 2): Debts and Reports tabs (their numbers are already in the engine), "what if" sliders,
+CSV import, accounts and sync.
 
 ## Rules worth knowing
 
@@ -23,22 +26,31 @@ bills due before payday, goal contributions and debt payments.
 
 ## How it is tested
 
-- `npm test`: 72 tests. Example-based, plus property-based (fast-check) tests that throw hundreds of random
+- `npm test`: unit and property tests (engine, currency, input parsing, reducer, storage). Example-based, plus property-based (fast-check) tests that throw hundreds of random
   schedules, amounts and rates at the engine and check rules that must always hold.
 - `npm run oracle`: cross-checks 4,000 random payday / pay-period / recurring-bill cases against Python's
   `dateutil` (needs `python3` with `python-dateutil`).
-- `npm run mutate`: breaks the code in 20 deliberate ways, one at a time; every one must make the tests fail.
+- `npm run e2e` (after `npm run build && npm start`): drives the real app in Chromium with mocked exchange rates
+  (`LIVE=1` calls the real providers). `npm run a11y`: axe-core audit of every page, phone and desktop, light and dark.
+  Both need Playwright.
+- `npm run mutate`: breaks the code in 42 deliberate ways, one at a time; every one must make the tests fail.
   Run it on a green suite only.
 - `npm run coverage`, `npm run live-rates` (calls the real rate providers; needs internet).
 
-## Known gaps (decide in Phase 1)
+## Behaviour worth knowing
 
-- An unpaid bill whose date has already passed is ignored by safe-to-spend. Probably it should still count.
-- Inputs are not validated: "2026-02-31" silently becomes March 3, a NaN balance gives a NaN result, and a
-  negative APR gives negative interest. Forms must validate before data reaches the engine.
-- `debtPayoff` assumes 12 periods a year unless the caller passes `periodsPerYear(frequency)`.
+- An unpaid bill whose date has passed in the current pay period counts against safe-to-spend and shows as overdue.
+  Recording a bill with a past date defaults to "already paid" so it does not.
+- Amounts you type in a form are read in the currency currently shown. Payments keep the currency you typed.
+- Switching your home currency converts everything once at today's rate; payments keep what you typed.
+- Deleting a goal returns what was saved in it to the bank.
+
+## Known gaps
+
+- `debtPayoff` assumes 12 periods a year unless the caller passes `periodsPerYear(frequency)` (the rollover does).
 - No plausibility check on fetched rates (a provider returning INR 8500 per USD would be accepted).
-- No weekend/holiday shift for paydays.
+- No weekend/holiday shift for paydays. A bill is dated on one day of the month; there is no "last day" rule beyond clamping.
+- Data lives only in one browser. Download a JSON copy from Settings; there is no import yet.
 
 ## Commands
 

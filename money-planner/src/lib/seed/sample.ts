@@ -1,32 +1,36 @@
+import { addDays } from "../engine/dates";
 import type { Bill, PlannerState, Transaction } from "../engine/types";
 
 export const SAMPLE_TODAY = "2026-12-24";
 
 const c = (dollars: number) => Math.round(dollars * 100);
 
-const bill = (id: string, name: string, dollars: number, dueDate: string): Bill => ({
-  id, name, amount: c(dollars), dueDate, recurring: true, paidOn: [],
-});
-
-const tx = (id: string, date: string, name: string, category: string, dollars: number): Transaction => ({
-  id, date, name, category, amount: { minor: c(dollars), currency: "USD" }, homeMinor: c(dollars),
-});
-
-/** Mirrors the reference demo, in USD: $594 safe to spend, about $42 a day. */
-export function sampleState(): PlannerState {
+/**
+ * Sample data that mirrors the reference demo, in USD, with every date relative to `today` so it is
+ * always current: payday in 14 days, $594 safe to spend, about $42 a day.
+ */
+export function sampleState(today: string = SAMPLE_TODAY): PlannerState {
+  const at = (n: number) => addDays(today, n);
+  const bill = (id: string, name: string, dollars: number, off: number): Bill => ({
+    id, name, amount: c(dollars), dueDate: at(off), recurring: true, paidOn: [],
+  });
+  const tx = (id: string, off: number, name: string, category: string, dollars: number): Transaction => ({
+    id, date: at(off), name, category, amount: { minor: c(dollars), currency: "USD" }, homeMinor: c(dollars),
+  });
   return {
     homeCurrency: "USD",
     displayCurrency: "USD",
     bank: c(1294),
-    pay: { anchor: "2027-01-07", frequency: "monthly", income: c(3000) },
+    pay: { anchor: at(14), frequency: "monthly", income: c(3000) },
+    lastRollover: today,
     bills: [
-      bill("b1", "Phone", 28, "2026-12-26"),
-      bill("b2", "Music", 11, "2026-12-27"),
-      bill("b3", "Electricity", 64, "2026-12-30"),
-      bill("b4", "Internet", 40, "2027-01-02"),
-      bill("b5", "Gym", 32, "2027-01-05"),
-      bill("b6", "Insurance", 75, "2027-01-06"),
-      bill("b7", "Rent", 980, "2027-01-12"),
+      bill("b1", "Phone", 28, 2),
+      bill("b2", "Music", 11, 3),
+      bill("b3", "Electricity", 64, 6),
+      bill("b4", "Internet", 40, 9),
+      bill("b5", "Gym", 32, 12),
+      bill("b6", "Insurance", 75, 13),
+      bill("b7", "Rent", 980, 19),
     ],
     goals: [
       { id: "g1", name: "Lisbon trip", target: c(900), saved: c(540), perPayday: c(100) },
@@ -47,12 +51,12 @@ export function sampleState(): PlannerState {
       { category: "Clothes", limit: c(120) },
     ],
     transactions: [
-      tx("t1", "2026-12-24", "Weekly groceries", "Food", 239),
-      tx("t2", "2026-12-23", "Cinema for two", "Fun", 68),
-      tx("t3", "2026-12-22", "Train pass", "Transport", 67),
-      tx("t4", "2026-12-21", "Desk lamp", "Home", 54),
-      tx("t5", "2026-12-20", "Scarf for Ana", "Gifts", 80),
-      tx("t6", "2026-12-18", "Winter socks", "Clothes", 18),
+      tx("t1", 0, "Weekly groceries", "Food", 239),
+      tx("t2", -1, "Cinema for two", "Fun", 68),
+      tx("t3", -2, "Train pass", "Transport", 67),
+      tx("t4", -3, "Desk lamp", "Home", 54),
+      tx("t5", -4, "Scarf for Ana", "Gifts", 80),
+      tx("t6", -6, "Winter socks", "Clothes", 18),
     ],
   };
 }

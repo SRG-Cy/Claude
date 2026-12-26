@@ -6,7 +6,7 @@ M=[
 ("planner","bills due ON payday counted","addDays(payday, -1)).\n    .filter","addDays(payday, -1)).\n    .filter"),  # placeholder replaced below
 ("planner","perDay rounds instead of floors","Math.floor(safeToSpend / daysLeft)","Math.round(safeToSpend / daysLeft)"),
 ("planner","pace status inverted","used / total > timeFrac ? \"tight\"","used / total < timeFrac ? \"tight\""),
-("planner","goal hold uses max","Math.min(g.perPayday, Math.max(0, g.target - g.saved))","Math.max(g.perPayday, Math.max(0, g.target - g.saved))"),
+("planner","goal hold uses max","const goalsHold = s.goals.reduce((t, g) => t + Math.min(","const goalsHold = s.goals.reduce((t, g) => t + Math.max("),
 ("planner","debt: payment==interest treated as payable","d.perPayday <= i && rate > 0","d.perPayday < i && rate > 0"),
 ("planner","budget window excludes first day","t.date >= from && t.date <= to","t.date > from && t.date <= to"),
 ("planner","payday income never added","if (d === payday) bal += s.pay.income;","if (d === payday) bal += 0;"),
@@ -21,11 +21,33 @@ M=[
 ("rates","cache age boundary off","now - cached.fetchedAt < maxAgeMs","now - cached.fetchedAt <= maxAgeMs"),
 ("rates","rebase multiplies","rates[c] = r.rates[c] / k;","rates[c] = r.rates[c] * k;"),
 ("rates","manual rate drops cross factor","rates: { ...r.rates, [to]: perOne * rf }","rates: { ...r.rates, [to]: perOne }"),
+("reducer","paying a bill adds to the bank","bank: s.bank + (a.paid ? -b.amount : b.amount),","bank: s.bank + (a.paid ? b.amount : -b.amount),"),
+("reducer","transaction does not touch the bank","bank: s.bank - t.homeMinor };\n    }\n    case \"removeTransaction\"","bank: s.bank };\n    }\n    case \"removeTransaction\""),
+("reducer","removing a transaction does not refund","bank: s.bank + t.homeMinor }","bank: s.bank }"),
+("reducer","goal contribution not capped","const add = Math.min(a.amount, Math.max(0, g.target - g.saved));","const add = a.amount;"),
+("reducer","deleting a goal loses its savings","bank: s.bank + g.saved, goals:","bank: s.bank, goals:"),
+("reducer","budget move not capped at what the source has","const amt = Math.min(a.amount, from.limit);","const amt = a.amount;"),
+("reducer","nudge can go negative","limit: Math.max(0, b.limit + a.delta)","limit: b.limit + a.delta"),
+("reducer","home switch forgets the bank","bank: cv(s.bank),","bank: s.bank,"),
+("reducer","home switch keeps stale transaction values","homeMinor: convertMinor(t.amount.minor, t.amount.currency, a.currency, a.rates)","homeMinor: t.homeMinor"),
+("reducer","duplicate goal ids accepted","s.goals.some((g) => g.id === a.goal.id) ? s :","false ? s :"),
+("planner2","rollover forgets income","bank += s.pay.income;","bank += 0;"),
+("planner2","rollover overpays goals","const c = Math.min(g.perPayday, Math.max(0, g.target - g.saved));","const c = g.perPayday;"),
+("planner2","rollover skips interest","const interest = Math.round((d.balance * d.apr) / 100 / ppy);","const interest = 0;"),
+("planner2","overdue bills ignored","billsBetween(s.bills, periodStart(s.pay, today), addDays(payday, -1)).filter((o) => !o.paid);","billsBetween(s.bills, today, addDays(payday, -1)).filter((o) => !o.paid);"),
+("quick","negative sign ignored","negative: rest[(m.index ?? 0) - 1] === \"-\",","negative: false,"),
+("quick","future dates allowed","if (date && date > ctx.today) return","if (false) return"),
+("quick","weekday: same day counts as today","|| 7; // \"friday\" said on a friday means last friday","|| 0;"),
+("validate","amount cap removed","v > 0 && v <= MAX_MAJOR ? v : null","v > 0 ? v : null"),
+("validate","zero accepted","v > 0 && v <= MAX_MAJOR","v >= 0 && v <= MAX_MAJOR"),
+("validate","impossible dates accepted","return !Number.isNaN(d.getTime()) && toISO(d) === s;","return !Number.isNaN(d.getTime());"),
+("storage","corrupt state accepted","return j && j.v === VERSION && isPlannerState(j.state) ? j.state : null;","return j && j.v === VERSION ? (j.state as PlannerState) : null;"),
+("storage","fractional money accepted","Number.isInteger(n) && Math.abs(n) < 1e14","typeof n === \"number\" && Math.abs(n) < 1e14"),
 ("rates","transaction home value not locked (uses 1:1)","homeMinor: convertMinor(t.amount.minor, t.amount.currency, home, rates)","homeMinor: t.amount.minor"),
 ]
-path={'planner':'src/lib/engine/planner.ts','dates':'src/lib/engine/dates.ts','money':'src/lib/currency/money.ts','rates':'src/lib/currency/rates.ts'}
+path={'reducer':'src/lib/store/reducer.ts','planner2':'src/lib/engine/planner.ts','quick':'src/lib/engine/quickAdd.ts','validate':'src/lib/engine/validate.ts','storage':'src/lib/store/storage.ts','planner':'src/lib/engine/planner.ts','dates':'src/lib/engine/dates.ts','money':'src/lib/currency/money.ts','rates':'src/lib/currency/rates.ts'}
 # fix placeholder mutation 2 (bills due on payday counted)
-M[1]=("planner","bills due ON payday counted","billsBetween(s.bills, today, addDays(payday, -1))","billsBetween(s.bills, today, payday)")
+M[1]=("planner","bills due ON payday counted","periodStart(s.pay, today), addDays(payday, -1)).filter","periodStart(s.pay, today), payday).filter")
 shutil.copytree(root+'/src',root+'/.src_backup',dirs_exist_ok=True)
 survived=[]
 try:

@@ -2,7 +2,7 @@ import type { CurrencyCode, Money } from "../engine/types";
 
 export const CURRENCIES: Record<CurrencyCode, { decimals: number; locale: string; name: string }> = {
   USD: { decimals: 2, locale: "en-US", name: "US dollar" },
-  EUR: { decimals: 2, locale: "de-DE", name: "Euro" },
+  EUR: { decimals: 2, locale: "en-IE", name: "Euro" },
   INR: { decimals: 2, locale: "en-IN", name: "Indian rupee" },
 };
 

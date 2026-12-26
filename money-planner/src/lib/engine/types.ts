@@ -59,6 +59,12 @@ export interface Budget {
   limit: number; // per pay period, home minor
 }
 
+export interface ManualRate {
+  from: CurrencyCode;
+  to: CurrencyCode;
+  perOne: number; // how many `to` per 1 `from`
+}
+
 export interface PlannerState {
   homeCurrency: CurrencyCode;
   displayCurrency: CurrencyCode;
@@ -69,4 +75,7 @@ export interface PlannerState {
   goals: Goal[];
   debts: Debt[];
   budgets: Budget[];
+  /** The last date paydays were processed up to (income received, goals and debts paid). */
+  lastRollover: ISODate;
+  manualRate?: ManualRate;
 }

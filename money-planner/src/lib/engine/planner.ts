@@ -36,6 +36,8 @@ export interface Overview {
   daysLeft: number;
   bank: number;
   billsDue: number;
+  /** Part of `billsDue` that is already past its date and still unpaid. */
+  overdue: number;
   goalsHold: number;
   debtsHold: number;
   safeToSpend: number;
@@ -50,15 +52,16 @@ export interface Overview {
 export function overview(s: PlannerState, today: ISODate): Overview {
   const payday = nextPayday(s.pay, today);
   const daysLeft = Math.max(1, daysBetween(today, payday));
-  const billsDue = billsBetween(s.bills, today, addDays(payday, -1))
-    .filter((o) => !o.paid)
-    .reduce((t, o) => t + o.bill.amount, 0);
+  // Unpaid bills from the start of this pay period count, including ones whose date has already passed.
+  const unpaid = billsBetween(s.bills, periodStart(s.pay, today), addDays(payday, -1)).filter((o) => !o.paid);
+  const billsDue = unpaid.reduce((t, o) => t + o.bill.amount, 0);
+  const overdue = unpaid.filter((o) => o.date < today).reduce((t, o) => t + o.bill.amount, 0);
   const goalsHold = s.goals.reduce((t, g) => t + Math.min(g.perPayday, Math.max(0, g.target - g.saved)), 0);
   const debtsHold = s.debts.reduce((t, d) => t + Math.min(d.perPayday, d.balance), 0);
   const safeToSpend = s.bank - billsDue - goalsHold - debtsHold;
   const perDay = Math.floor(safeToSpend / daysLeft);
   return {
-    today, payday, daysLeft, bank: s.bank, billsDue, goalsHold, debtsHold, safeToSpend, perDay,
+    today, payday, daysLeft, bank: s.bank, billsDue, overdue, goalsHold, debtsHold, safeToSpend, perDay,
     status: paceStatus(s, today, payday, safeToSpend),
   };
 }
@@ -96,7 +99,10 @@ export interface ProjectionPoint { date: ISODate; balance: number }
 /** Day-by-day bank balance from today to payday (inclusive). Unpaid bills leave on their date; payday adds income. */
 export function projectBalance(s: PlannerState, today: ISODate): { points: ProjectionPoint[]; lowest: ProjectionPoint } {
   const payday = nextPayday(s.pay, today);
-  const occ = billsBetween(s.bills, today, payday).filter((o) => !o.paid);
+  // Overdue unpaid bills leave the account today.
+  const occ = billsBetween(s.bills, periodStart(s.pay, today), payday)
+    .filter((o) => !o.paid)
+    .map((o) => (o.date < today ? { ...o, date: today } : o));
   const points: ProjectionPoint[] = [];
   let bal = s.bank;
   for (let d = today; d <= payday; d = addDays(d, 1)) {
@@ -141,4 +147,37 @@ export function debtPayoff(d: Debt, periodsPerYear = 12): DebtPlan {
 
 export function periodsPerYear(f: PlannerState["pay"]["frequency"]): number {
   return f === "monthly" ? 12 : f === "biweekly" ? 26 : 52;
+}
+
+/**
+ * Process every payday in (lastRollover, today]: income arrives, each goal and debt gets its contribution
+ * from the bank. Safe to call on every app start; does nothing if no payday has passed. Capped so an app
+ * left closed for years cannot freeze the page.
+ */
+export function rollover(s: PlannerState, today: ISODate): PlannerState {
+  if (s.lastRollover >= today) return s;
+  const ppy = periodsPerYear(s.pay.frequency);
+  const due: ISODate[] = [];
+  for (const d of paydaysAfter(s.pay, s.lastRollover, 240)) {
+    if (d > today) break;
+    due.push(d);
+  }
+  let bank = s.bank;
+  let goals = s.goals;
+  let debts = s.debts;
+  for (let i = 0; i < due.length; i++) {
+    bank += s.pay.income;
+    goals = goals.map((g) => {
+      const c = Math.min(g.perPayday, Math.max(0, g.target - g.saved));
+      bank -= c;
+      return { ...g, saved: g.saved + c };
+    });
+    debts = debts.map((d) => {
+      const interest = Math.round((d.balance * d.apr) / 100 / ppy);
+      const pay = Math.min(d.perPayday, d.balance + interest);
+      bank -= pay;
+      return { ...d, balance: d.balance + interest - pay };
+    });
+  }
+  return { ...s, bank, goals, debts, lastRollover: today };
 }
