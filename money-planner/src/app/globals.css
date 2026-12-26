@@ -93,6 +93,7 @@
       radial-gradient(circle at 0% 60%, var(--glow-2), transparent 50%),
       var(--bg);
     background-attachment: fixed;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
   :focus-visible {
     outline: 3px solid var(--focus);

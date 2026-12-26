@@ -82,8 +82,25 @@ M=[
 ("storage","corrupt state accepted","return j && j.v === VERSION && isPlannerState(j.state) ? j.state : null;","return j && j.v === VERSION ? (j.state as PlannerState) : null;"),
 ("storage","fractional money accepted","Number.isInteger(n) && Math.abs(n) < 1e14","typeof n === \"number\" && Math.abs(n) < 1e14"),
 ("rates","transaction home value not locked (uses 1:1)","homeMinor: convertMinor(t.amount.minor, t.amount.currency, home, rates)","homeMinor: t.amount.minor"),
+("reminders","day window not capped at 14","Math.min(MAX_DAYS_BEFORE, Math.max(0, Math.floor(daysBefore)))","Math.max(0, Math.floor(daysBefore))"),
+("reminders","negative day window not floored at 0","Math.min(MAX_DAYS_BEFORE, Math.max(0, Math.floor(daysBefore)))","Math.min(MAX_DAYS_BEFORE, Math.floor(daysBefore))"),
+("reminders","NaN window treated as the maximum","Math.floor(daysBefore))) : 0;","Math.floor(daysBefore))) : MAX_DAYS_BEFORE;"),
+("reminders","paid bills still reminded",".filter((o) => !o.paid)\n    .map((o) => {","\n    .map((o) => {"),
+("reminders","due today counted as overdue","daysAway < 0 ? \"overdue\"","daysAway <= 0 ? \"overdue\""),
+("reminders","today kind is tomorrow","daysAway === 0 ? \"today\"","daysAway === 1 ? \"today\""),
+("reminders","overdue look-back ignored","billsBetween(s.bills, periodStart(s.pay, today), addDays(today, ahead))","billsBetween(s.bills, today, addDays(today, ahead))"),
+("reminders","same urgency announced again","RANK[r.kind] > RANK[seen]","RANK[r.kind] >= RANK[seen]"),
+("reminders","urgency compared backwards","RANK[r.kind] > RANK[seen]","RANK[r.kind] < RANK[seen]"),
+("reminders","old entries kept forever","daysBetween(date, today) <= 60","daysBetween(date, today) <= 99999"),
+("reminders","entries dropped after 6 days","daysBetween(date, today) <= 60","daysBetween(date, today) <= 6"),
+("reminders","tomorrow wording on the wrong day","r.daysAway === 1 ? `${r.name} is due tomorrow`","r.daysAway === 2 ? `${r.name} is due tomorrow`"),
+("reminders","yesterday wording on the wrong day","r.daysAway === -1 ? `${r.name} was due yesterday`","r.daysAway === -2 ? `${r.name} was due yesterday`"),
+("prefs","stored day count not capped","o.daysBefore <= MAX_DAYS_BEFORE","o.daysBefore <= 99"),
+("prefs","stored day count may be fractional","Number.isInteger(o.daysBefore) && ",""),
+("prefs","reminders default off when unreadable","enabled: typeof o.enabled === \"boolean\" ? o.enabled : DEFAULT_PREFS.enabled","enabled: typeof o.enabled === \"boolean\" ? o.enabled : false"),
+("prefs","stored note keys not length limited","&& k.length <= 200","&& true"),
 ]
-path={'reducer':'src/lib/store/reducer.ts','planner2':'src/lib/engine/planner.ts','quick':'src/lib/engine/quickAdd.ts','validate':'src/lib/engine/validate.ts','storage':'src/lib/store/storage.ts','csv':'src/lib/engine/csv.ts','insights':'src/lib/engine/insights.ts','backup':'src/lib/store/backup.ts','planner':'src/lib/engine/planner.ts','dates':'src/lib/engine/dates.ts','money':'src/lib/currency/money.ts','rates':'src/lib/currency/rates.ts'}
+path={'reminders':'src/lib/engine/reminders.ts','prefs':'src/lib/store/reminderPrefs.ts','reducer':'src/lib/store/reducer.ts','planner2':'src/lib/engine/planner.ts','quick':'src/lib/engine/quickAdd.ts','validate':'src/lib/engine/validate.ts','storage':'src/lib/store/storage.ts','csv':'src/lib/engine/csv.ts','insights':'src/lib/engine/insights.ts','backup':'src/lib/store/backup.ts','planner':'src/lib/engine/planner.ts','dates':'src/lib/engine/dates.ts','money':'src/lib/currency/money.ts','rates':'src/lib/currency/rates.ts'}
 # fix placeholder mutation 2 (bills due on payday counted)
 M[1]=("planner","bills due ON payday counted","periodStart(s.pay, today), addDays(payday, -1)).filter","periodStart(s.pay, today), payday).filter")
 # crash recovery: if an earlier run was killed mid-way, .src_backup still holds the pristine source. Restore it first.
@@ -94,7 +111,7 @@ shutil.copytree(root+'/src',root+'/.src_backup',dirs_exist_ok=True)
 survived=[]
 try:
   for key,name,old,new in M:
-    if ONLY and not any(o in name for o in ONLY): continue
+    if ONLY and not any(o in name or o == key for o in ONLY): continue
     f=os.path.join(root,path[key]); src=open(f).read()
     if src.count(old)!=1: print('SKIP (pattern count %d): %s'%(src.count(old),name)); continue
     open(f,'w').write(src.replace(old,new))

@@ -18,7 +18,8 @@
     "a11y": "node e2e/a11y.js",
     "e2e:deep": "node e2e/deep.js",
     "e2e:tz": "node e2e/tz.js",
-    "e2e:look": "node e2e/look.js"
+    "e2e:look": "node e2e/look.js",
+    "e2e:pwa": "node e2e/pwa.js"
   },
   "dependencies": {
     "next": "16.5.3",

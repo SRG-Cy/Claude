@@ -6,6 +6,7 @@ import type { CurrencyCode } from "../lib/engine/types";
 import { useApp } from "../lib/store/AppProvider";
 import { fmtDate } from "./ui";
 import Nav from "./Nav";
+import ReminderNotifier from "./ReminderNotifier";
 import ThemeToggle from "./ThemeToggle";
 import Welcome from "./Welcome";
 
@@ -41,6 +42,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       </header>
       {saveFailed && <p role="alert" className="mx-4 mt-2 rounded-2xl bg-amber-100 px-3 py-2 text-sm text-amber-900">Your browser would not save the latest change (private mode or full storage). Download your data from Settings so nothing is lost.</p>}
       <Nav />
+      <ReminderNotifier />
       <main className="flex-1 pb-32">{children}</main>
     </>
   );

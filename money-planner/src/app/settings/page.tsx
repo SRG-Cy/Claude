@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import InstallCard from "@/components/InstallCard";
+import ReminderSettings from "@/components/ReminderSettings";
 import { Btn, Card, Field, fmtDate, inputCls } from "@/components/ui";
 import { CURRENCIES, CURRENCY_CODES, toMajor, toMinor } from "@/lib/currency/money";
 import { spendingCsv } from "@/lib/engine/csv";
@@ -114,6 +116,10 @@ export default function Settings() {
           <div className="sm:col-span-2 flex items-center gap-3"><Btn type="submit">Save</Btn>{saved && <span role="status" className="text-sm text-emerald-800 dark:text-emerald-300">{saved} Bank is now {fmt(s.bank)}.</span>}</div>
         </form>
       </Card>
+
+      <ReminderSettings />
+
+      <InstallCard />
 
       <Card title="Your data">
         <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">Everything is saved in this browser only. Download a copy now and then.</p>

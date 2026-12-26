@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import BillRow from "@/components/BillRow";
 import QuickAdd from "@/components/QuickAdd";
+import ReminderStrip from "@/components/ReminderStrip";
 import { Bar, Btn, Card, TAP, fmtDate, nice, toneFor } from "@/components/ui";
 import { addDays, daysBetween, periodStart } from "@/lib/engine/dates";
 import { billsBetween, budgetUsage, goalReadyDate, overview, projectBalance } from "@/lib/engine/planner";
@@ -31,6 +32,8 @@ export default function Overview() {
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Payday in {o.daysLeft} {o.daysLeft === 1 ? "day" : "days"} · {fmtDate(o.payday)}</p>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{o.safeToSpend < 0 ? "You are over by " : "You can spend "}{o.safeToSpend < 0 ? fmt(-o.safeToSpend, { compact: true }) : `${whole(o.perDay)} a day`}.</h1>
       </div>
+
+      <ReminderStrip />
 
       <section aria-label="Where your money goes" className="stack-scene self-start">
         <div className="stack">
