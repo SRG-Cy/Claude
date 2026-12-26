@@ -5,7 +5,7 @@ import { billOccurrences, debtPayoff, overview, projectBalance } from "../src/li
 import type { Debt, Frequency, PaySchedule, PlannerState } from "../src/lib/engine/types";
 import { convertMinor, formatMinor, toMajor, type Rates } from "../src/lib/currency/money";
 import { makeTransaction } from "../src/lib/currency/rates";
-import { sampleState } from "../src/lib/seed/sample";
+import { demoState } from "./fixtures/demoSample";
 
 const RUNS = { numRuns: 400 };
 const day = fc.integer({ min: 0, max: 365 * 60 }).map((n) => addDays("2000-01-01", n));
@@ -171,7 +171,7 @@ const stateArb: fc.Arbitrary<PlannerState> = fc
     income: fc.integer({ min: 0, max: 900000 }),
   })
   .map((x) => {
-    const base = sampleState();
+    const base = demoState();
     const today = "2026-12-24";
     return {
       ...base,

@@ -3,6 +3,17 @@
 A pay-period budgeting app: one number, "what can I spend today", worked out from your bank balance,
 bills due before payday, goal contributions and debt payments.
 
+## Open source release checklist
+
+Before publishing, this must be done (see `tests/fixtures/demoSample.ts` for why it is a separate step):
+
+1. Replace the app's sample data (`src/lib/seed/sample.ts`) with original names and figures. Unit tests are
+   already independent of it (they use `tests/fixtures/demoSample.ts`, which is for tests only).
+2. Reword the few user-facing phrases that are close to the reference demo's (the welcome headline, the
+   "Safe to spend" / "Coming up" / "Money in the bank" card titles, the quick-add placeholder), and pick an original product name.
+3. Update the browser checks in `e2e/run.js`, which assert the sample's numbers, and run everything again.
+4. Move this folder to its own repository.
+
 ## Status: Phase 1 (usable app)
 
 Working: Overview (safe to spend, daily allowance, quick-add, coming up, balance chart, budgets, goals, latest),

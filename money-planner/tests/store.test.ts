@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { overview, projectBalance, rollover } from "../src/lib/engine/planner";
 import { reduce, emptyState } from "../src/lib/store/reducer";
 import { isPlannerState, loadState, saveState, STATE_KEY, type KV } from "../src/lib/store/storage";
-import { sampleState, SAMPLE_TODAY } from "../src/lib/seed/sample";
+import { demoState, SAMPLE_TODAY } from "./fixtures/demoSample";
 import { money, type Rates } from "../src/lib/currency/money";
 import { addDays } from "../src/lib/engine/dates";
 
@@ -12,7 +12,7 @@ const rates = (inr = 85, eur = 0.85): Rates => ({ base: "USD", asOf: T, fetchedA
 const mem = (): KV & { m: Map<string, string> } => { const m = new Map<string, string>(); return { m, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) }; };
 
 describe("overdue bills now count", () => {
-  const withBill = (due: string, over = {}) => ({ ...sampleState(), bills: [{ id: "o", name: "Overdue", amount: 5000, dueDate: due, recurring: false, paidOn: [] as string[], ...over }] });
+  const withBill = (due: string, over = {}) => ({ ...demoState(), bills: [{ id: "o", name: "Overdue", amount: 5000, dueDate: due, recurring: false, paidOn: [] as string[], ...over }] });
   it("an unpaid bill dated earlier this period is owed, and is reported as overdue", () => {
     const o = overview(withBill(addDays(T, -1)), T);
     expect(o.billsDue).toBe(5000);
@@ -25,11 +25,11 @@ describe("overdue bills now count", () => {
     const { points } = projectBalance(withBill(addDays(T, -1)), T);
     expect(points[0].balance).toBe(129400 - 5000);
   });
-  it("sample data is unaffected", () => expect(overview(sampleState(), T).overdue).toBe(0));
+  it("sample data is unaffected", () => expect(overview(demoState(), T).overdue).toBe(0));
 });
 
 describe("payday rollover", () => {
-  const s = sampleState(); // payday T+14
+  const s = demoState(); // payday T+14
   it("does nothing before payday, and is idempotent", () => {
     expect(rollover(s, addDays(T, 13))).toMatchObject({ bank: s.bank, lastRollover: addDays(T, 13) });
     expect(rollover(s, T)).toBe(s);
@@ -81,7 +81,7 @@ describe("payday rollover", () => {
 });
 
 describe("reducer: money is conserved", () => {
-  const s = sampleState();
+  const s = demoState();
   it("add then remove a transaction restores the bank exactly", () => {
     const a = reduce(s, { type: "addTransaction", id: "n", date: T, name: "x", category: "Food", amount: money(12.34, "USD"), rates: rates() });
     expect(a.bank).toBe(s.bank - 1234);
@@ -191,7 +191,7 @@ describe("reducer: money is conserved", () => {
 });
 
 describe("storage", () => {
-  const s = sampleState();
+  const s = demoState();
   it("round-trips", () => { const kv = mem(); expect(saveState(kv, s)).toBe(true); expect(loadState(kv)).toEqual(s); });
   it("nothing saved -> null", () => expect(loadState(mem())).toBeNull());
   it("corrupt or foreign data is treated as no data", () => {

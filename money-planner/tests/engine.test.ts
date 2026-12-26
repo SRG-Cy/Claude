@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addMonthsClamped, nextPayday, paydaysAfter, periodStart } from "../src/lib/engine/dates";
 import { billOccurrences, billsBetween, budgetUsage, debtPayoff, goalPaydays, goalReadyDate, overview, periodsPerYear, projectBalance } from "../src/lib/engine/planner";
-import { SAMPLE_TODAY, sampleState } from "../src/lib/seed/sample";
+import { SAMPLE_TODAY, demoState } from "./fixtures/demoSample";
 
 describe("dates", () => {
   it("clamps month ends and recovers the anchor day", () => {
@@ -27,7 +27,7 @@ describe("dates", () => {
 });
 
 describe("overview (matches the reference demo)", () => {
-  const s = sampleState();
+  const s = demoState();
   const o = overview(s, SAMPLE_TODAY);
   it("safe to spend is bank - bills - goals - debts", () => {
     expect(o.payday).toBe("2027-01-07");
@@ -47,29 +47,29 @@ describe("overview (matches the reference demo)", () => {
 
 describe("edge cases", () => {
   it("a bill dated on payday is not deducted from this period's safe amount", () => {
-    const s = sampleState();
+    const s = demoState();
     s.bills = [{ id: "x", name: "Rent", amount: 98000, dueDate: "2027-01-07", recurring: false, paidOn: [] }];
     expect(overview(s, SAMPLE_TODAY).billsDue).toBe(0);
   });
   it("an empty period only holds back goals and debts", () => {
-    const s = sampleState();
+    const s = demoState();
     s.bills = [];
     expect(overview(s, SAMPLE_TODAY).safeToSpend).toBe(129400 - 20000 - 25000);
   });
   it("goals and debts bigger than the balance give a negative, 'over' result", () => {
-    const s = sampleState();
+    const s = demoState();
     s.bank = 10000;
     const o = overview(s, SAMPLE_TODAY);
     expect(o.safeToSpend).toBeLessThan(0);
     expect(o.status).toBe("over");
   });
   it("paid bills stop counting", () => {
-    const s = sampleState();
+    const s = demoState();
     s.bills[0].paidOn = ["2026-12-26"];
     expect(overview(s, SAMPLE_TODAY).billsDue).toBe(25000 - 2800);
   });
   it("a finished goal or debt holds back only what is left", () => {
-    const s = sampleState();
+    const s = demoState();
     s.goals[2].saved = 59000; // $10 left of $600
     s.debts[2].balance = 1500;
     const o = overview(s, SAMPLE_TODAY);
@@ -83,7 +83,7 @@ describe("edge cases", () => {
 });
 
 describe("projection and budgets", () => {
-  const s = sampleState();
+  const s = demoState();
   it("lowest balance is $1,044 the day the last bill lands", () => {
     const { lowest, points } = projectBalance(s, SAMPLE_TODAY);
     expect(lowest).toEqual({ date: "2027-01-06", balance: 104400 });
@@ -100,7 +100,7 @@ describe("projection and budgets", () => {
 });
 
 describe("goals and debts", () => {
-  const s = sampleState();
+  const s = demoState();
   it("goal timelines", () => {
     expect(goalPaydays(s.goals[0])).toBe(4); // $360 left at $100
     expect(goalPaydays(s.goals[2])).toBe(3); // $90 left at $40
@@ -122,7 +122,7 @@ describe("goals and debts", () => {
 describe("boundaries (found by mutation testing)", () => {
   const tx = (id: string, date: string) => ({ id, date, name: id, category: "Food", amount: { minor: 100, currency: "USD" as const }, homeMinor: 100 });
   it("budget windows include both the first and last day, and exclude the days outside", () => {
-    const s = sampleState();
+    const s = demoState();
     s.transactions = [tx("before", "2026-12-06"), tx("first", "2026-12-07"), tx("last", "2026-12-24"), tx("after", "2026-12-25")];
     const { used } = budgetUsage(s, "2026-12-07", "2026-12-24");
     expect(used).toBe(200); // first + last only
@@ -133,7 +133,7 @@ describe("boundaries (found by mutation testing)", () => {
     expect([w("2026-12-23"), w("2026-12-24"), w("2027-01-06"), w("2027-01-07")]).toEqual([0, 1, 1, 0]);
   });
   it("a recurring bill due today is included in today's overview", () => {
-    const s = sampleState();
+    const s = demoState();
     s.bills = [{ id: "x", name: "Today", amount: 5000, dueDate: SAMPLE_TODAY, recurring: true, paidOn: [] }];
     expect(overview(s, SAMPLE_TODAY).billsDue).toBe(5000);
   });
