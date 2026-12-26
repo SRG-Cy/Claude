@@ -6,7 +6,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : fail++; console.log(`  ${c ? "ok  " : "FAIL"} ${m}`); };
 const mockRates = (ctx) => ctx.route(/frankfurter\.dev|er-api\.com/, (r) => r.fulfill({ json: { base: "USD", date: "2026-12-24", rates: { EUR: 0.9, INR: 90 } }, headers: { "access-control-allow-origin": "*" } }));
 const sample = async (p) => { await p.goto(BASE + "/"); await p.getByRole("button", { name: "Try it with sample data" }).click(); await p.getByTestId("safe").waitFor(); };
-const state = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("money_planner_v1") || "null")?.state);
+const state = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("spendable_v1") || "null")?.state);
 const quick = async (p, text) => { await p.getByLabel("Add spending").fill(text); await p.getByLabel("Add spending").press("Enter"); await p.waitForTimeout(150); };
 
 (async () => {
@@ -34,11 +34,11 @@ const quick = async (p, text) => { await p.getByLabel("Add spending").fill(text)
     await sample(p);
     for (const t of ['=HYPERLINK("http://evil.example","click") 5 food', "+1+1 6 food", "@SUM(A1) 7 food", "-2+3 8 food"]) await quick(p, t);
     await p.goto(BASE + "/settings");
-    const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /Download spending/ }).click()]);
+    const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /Export spending/ }).click()]);
     const raw = fs.readFileSync(await dl.path(), "utf8"); ok(raw.charCodeAt(0) === 0xfeff, "CSV starts with a byte-order mark so Excel reads ₹ and €"); const text = raw.replace(/^\uFEFF/, "");
     const risky = text.split("\n").slice(1).map((l) => (l.match(/^"([^"]*(?:""[^"]*)*)","([^"]*(?:""[^"]*)*)"/) || [])[2]).filter((n) => n && /^[=+\-@\t\r]/.test(n));
     ok(risky.length === 0, `no CSV cell starts with = + - @ (found ${risky.length}${risky.length ? ": " + risky[0].slice(0, 30) : ""})`);
-    ok(/^"Date","What","Budget","Amount","Currency"/.test(text), "CSV has the expected header");
+    ok(/^"Date","Description","Budget","Amount","Currency"/.test(text), "CSV has the expected header");
     await ctx.close();
   }
 
@@ -63,10 +63,10 @@ const quick = async (p, text) => { await p.getByLabel("Add spending").fill(text)
   {
     const ctx = await b.newContext(); await mockRates(ctx); const p = await ctx.newPage(); await sample(p);
     await p.evaluate(() => {
-      const j = JSON.parse(localStorage.getItem("money_planner_v1")); const cats = j.state.budgets.map((x) => x.category);
+      const j = JSON.parse(localStorage.getItem("spendable_v1")); const cats = j.state.budgets.map((x) => x.category);
       for (let i = 0; i < 2000; i++) j.state.transactions.push({ id: "bulk" + i, date: "2026-12-" + String(1 + (i % 25)).padStart(2, "0"), name: "Bulk payment " + i, category: cats[i % cats.length], amount: { minor: 100 + i, currency: "USD" }, homeMinor: 100 + i });
       for (let i = 0; i < 150; i++) j.state.bills.push({ id: "bb" + i, name: "Bulk bill " + i, amount: 500, dueDate: "2027-01-" + String(1 + (i % 28)).padStart(2, "0"), recurring: true, paidOn: [] });
-      localStorage.setItem("money_planner_v1", JSON.stringify(j));
+      localStorage.setItem("spendable_v1", JSON.stringify(j));
     });
     for (const r of ["/", "/spending", "/bills", "/budgets", "/settings"]) {
       const t0 = Date.now(); await p.goto(BASE + r); await p.locator("main h1").first().waitFor(); const ms = Date.now() - t0;
@@ -99,7 +99,7 @@ const quick = async (p, text) => { await p.getByLabel("Add spending").fill(text)
   console.log("\n# storage is full");
   {
     const ctx = await b.newContext(); await mockRates(ctx); const p = await ctx.newPage(); await sample(p);
-    await p.evaluate(() => { const orig = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "money_planner_v1") throw new DOMException("full", "QuotaExceededError"); return orig.call(this, k, v); }; });
+    await p.evaluate(() => { const orig = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "spendable_v1") throw new DOMException("full", "QuotaExceededError"); return orig.call(this, k, v); }; });
     await quick(p, "after the disk filled 9 food");
     ok(await p.getByText(/couldn.t save|not saved|storage/i).first().isVisible().catch(() => false), "a visible warning says changes are not being saved");
     ok(await p.getByText("after the disk filled").count() > 0, "the app keeps working in memory");
@@ -110,14 +110,14 @@ const quick = async (p, text) => { await p.getByLabel("Add spending").fill(text)
   {
     const ctx = await b.newContext(); await mockRates(ctx); const p = await ctx.newPage(); await sample(p);
     const before = (await state(p)).bank;
-    const btn = p.getByRole("button", { name: /^Mark paid, Phone/ }).first();
+    const btn = p.getByRole("button", { name: /^Mark paid, Mobile plan/ }).first();
     await btn.dblclick(); await p.waitForTimeout(300);
-    const s1 = await state(p); const phone = s1.bills.find((x) => x.name === "Phone");
+    const s1 = await state(p); const phone = s1.bills.find((x) => x.name === "Mobile plan");
     ok(s1.bank === before || s1.bank === before - phone.amount, `double-clicking Mark paid leaves a consistent bank (${(s1.bank - before) / 100})`);
     await p.goto(BASE + "/goals");
-    const before2 = (await state(p)).bank; const add = p.getByRole("button", { name: /^Add .* to Lisbon trip/ }).first(); await add.click({ clickCount: 5, delay: 10 }); await p.waitForTimeout(300);
-    const s2 = await state(p); const g = s2.goals.find((x) => x.name === "Lisbon trip");
-    ok(before2 - s2.bank === g.saved - 54000, `5 rapid taps move exactly what the goal gained (${(before2 - s2.bank) / 100} out of the bank, ${(g.saved - 54000) / 100} into the goal)`);
+    const before2 = (await state(p)).bank; const add = p.getByRole("button", { name: /^Add .* to Beach holiday/ }).first(); await add.click({ clickCount: 5, delay: 10 }); await p.waitForTimeout(300);
+    const s2 = await state(p); const g = s2.goals.find((x) => x.name === "Beach holiday");
+    ok(before2 - s2.bank === g.saved - 48000, `5 rapid taps move exactly what the goal gained (${(before2 - s2.bank) / 100} out of the bank, ${(g.saved - 48000) / 100} into the goal)`);
     ok(g.saved <= g.target, "goal never goes past its target");
     await p.goto(BASE + "/bills"); await p.getByLabel("Bill name").fill("Dup"); await p.getByLabel(/Amount/).fill("5");
     await p.getByRole("button", { name: "Add bill" }).dblclick(); await p.waitForTimeout(300);

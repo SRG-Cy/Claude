@@ -20,7 +20,7 @@ export const CSV_BOM = "\uFEFF";
 
 /** The whole spending list as a CSV file's text (header first, safe against spreadsheet formulas). */
 export function spendingCsv(s: PlannerState, toMajor: (minor: number, currency: PlannerState["homeCurrency"]) => number): string {
-  const head = ["Date", "What", "Budget", "Amount", "Currency"].map(csvText).join(",");
+  const head = ["Date", "Description", "Budget", "Amount", "Currency"].map(csvText).join(",");
   const rows = s.transactions.map((t) => [csvText(t.date), csvText(t.name), csvText(t.category), csvNumber(toMajor(t.amount.minor, t.amount.currency)), csvText(t.amount.currency)].join(","));
   return CSV_BOM + [head, ...rows].join("\n");
 }

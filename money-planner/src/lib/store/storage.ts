@@ -2,8 +2,8 @@ import type { PlannerState } from "../engine/types";
 import { isValidISODate } from "../engine/validate";
 import { CURRENCY_CODES } from "../currency/money";
 
-export const STATE_KEY = "money_planner_v1";
-export const RATES_KEY = "money_planner_rates_v1";
+export const STATE_KEY = "spendable_v1";
+export const RATES_KEY = "spendable_rates_v1";
 export const VERSION = 1;
 
 const isInt = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && Math.abs(n) < 1e14;

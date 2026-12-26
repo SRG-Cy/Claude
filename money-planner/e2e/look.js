@@ -35,9 +35,9 @@ const start = async (ctx) => { const p = await ctx.newPage(); await p.goto(BASE 
   console.log("\n# hero stack");
   { const ctx = await b.newContext({ viewport: { width: 1100, height: 900 } }); await rates(ctx); const p = await start(ctx); p.on("pageerror", (e) => errs.push(e.message));
     const t = await p.locator(".stack").innerText();
-    ok(/In the bank\s+\$1,294/.test(t) && /Held back for bills, goals, debts\s+\$700/.test(t) && /\$594/.test(t), "bank, held back and safe-to-spend layers show the sample numbers");
-    ok(1294 - 700 === 594, "and they add up: 1,294 - 700 = 594");
-    ok(await p.getByRole("heading", { level: 1 }).innerText() === "You can spend $42 a day.", "headline still says $42 a day");
+    ok(/In the bank\s+\$1,470/.test(t) && /Held back for bills, goals, debts\s+\$590/.test(t) && /\$880/.test(t), "bank, held back and safe-to-spend layers show the sample numbers");
+    ok(1470 - 590 === 880, "and they add up: 1,470 - 590 = 880");
+    ok(await p.getByRole("heading", { level: 1 }).innerText() === "You have $80 a day to spend.", "headline still says $80 a day");
     const r = await p.evaluate(() => { const f = document.querySelector(".layer-front").getBoundingClientRect(), m = document.querySelector(".layer-mid").getBoundingClientRect(), bk = document.querySelector(".layer-back").getBoundingClientRect(); return { f: f.top, m: m.top, bk: bk.top }; });
     ok(r.bk < r.m && r.m < r.f, `layers stack back to front (tops ${Math.round(r.bk)} < ${Math.round(r.m)} < ${Math.round(r.f)})`);
     await ctx.close(); }
@@ -57,7 +57,7 @@ const start = async (ctx) => { const p = await ctx.newPage(); await p.goto(BASE 
     await more.click(); await menu.getByRole("link", { name: "Debts" }).click(); await p.waitForURL(/\/debts/);
     ok(await more.getAttribute("aria-expanded") === "false", "choosing a page closes it");
     ok(await more.evaluate((e) => e.dataset.active) === "true", "More shows as the active tab while on Debts");
-    ok(await p.getByRole("heading", { level: 1 }).innerText() === "Credit card goes first.", "and the Debts page opened");
+    ok(await p.getByRole("heading", { level: 1 }).innerText() === "Pay Store card first.", "and the Debts page opened");
     await ctx.close(); }
 
   console.log("\n# the nav never covers the end of a page");
@@ -75,7 +75,7 @@ const start = async (ctx) => { const p = await ctx.newPage(); await p.goto(BASE 
     await p.addStyleTag({ content: "html{font-size:200% !important}" }); await p.waitForTimeout(300);
     const m = await p.evaluate(() => ({ over: document.documentElement.scrollWidth > document.documentElement.clientWidth, front: document.querySelector(".layer-front").getBoundingClientRect().width }));
     ok(!m.over, "no sideways scrolling at 320px and 200% text");
-    const t = await p.locator(".stack").innerText(); ok(/\$594/.test(t) && /In the bank/.test(t), "the stack still shows all three layers");
+    const t = await p.locator(".stack").innerText(); ok(/\$880/.test(t) && /In the bank/.test(t), "the stack still shows all three layers");
     await ctx.close(); }
 
   ok(errs.length === 0, `no page errors (${errs.join("; ").slice(0, 100)})`);

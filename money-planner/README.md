@@ -19,14 +19,23 @@ Exchange rates need an internet connection; offline, the app keeps working in yo
 
 ## Open source release checklist
 
-Before publishing, this must be done (see `tests/fixtures/demoSample.ts` for why it is a separate step):
+Done:
 
-1. Replace the app's sample data (`src/lib/seed/sample.ts`) with original names and figures. Unit tests are
-   already independent of it (they use `tests/fixtures/demoSample.ts`, which is for tests only).
-2. Reword the few user-facing phrases that are close to the reference demo's (the welcome headline, the
-   "Safe to spend" / "Coming up" / "Money in the bank" card titles, the quick-add placeholder), and pick an original product name.
-3. Update the browser checks in `e2e/run.js`, which assert the sample's numbers, and run everything again.
-4. Move this folder to its own repository.
+- The app's sample data (`src/lib/seed/sample.ts`) is original: invented names and figures.
+- The user-facing wording was rewritten in plain, original phrasing, and the product has its own name.
+- Browser storage keys, the backup filename and the CSV header use the Spendable name.
+- The browser checks assert the new sample's numbers ($880 to spend, $80 a day, payday in 11 days).
+
+Still to do before publishing:
+
+1. **Unit-test fixture.** `tests/fixtures/demoSample.ts` is a frozen copy of the sample data this project started
+   from, and its names and figures follow a third-party demo. It is only used by the tests and is not shipped in
+   the app, but it is in the repository. Before publishing, either replace it with original data (the tests that
+   assert its numbers then need new expected values) or accept that.
+2. **Name check.** "Spendable" was free on npm, but trademarks, domains and other apps have not been checked.
+3. **Own repository.** Move this folder to its own repository (the history here is shared with another project).
+4. **Real devices.** Everything was tested in Chromium. Try it on a phone, in Safari and in Firefox, and with a
+   screen reader.
 
 ## Status: Phase 3a (installable app and reminders; accounts and sync still to come)
 

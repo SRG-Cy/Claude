@@ -30,7 +30,7 @@ export default function Overview() {
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:grid-cols-2 md:items-start [&>*]:min-w-0">
       <div className="space-y-2 md:col-span-2">
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Payday in {o.daysLeft} {o.daysLeft === 1 ? "day" : "days"} · {fmtDate(o.payday)}</p>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{o.safeToSpend < 0 ? "You are over by " : "You can spend "}{o.safeToSpend < 0 ? fmt(-o.safeToSpend, { compact: true }) : `${whole(o.perDay)} a day`}.</h1>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{o.safeToSpend < 0 ? `You are over by ${fmt(-o.safeToSpend, { compact: true })}.` : `You have ${whole(o.perDay)} a day to spend.`}</h1>
       </div>
 
       <ReminderStrip />
@@ -45,11 +45,11 @@ export default function Overview() {
           </div>
           <div className="layer layer-front">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Safe to spend until payday</p>
+              <p className="text-sm font-semibold">Yours to spend until payday</p>
               <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${CHIP[o.status]}`}>{LABEL[o.status]}</span>
             </div>
             <p className="mt-1 text-5xl font-bold tabular-nums tracking-tight sm:text-6xl" data-testid="safe">{fmt(o.safeToSpend, { compact: true })}</p>
-            <p className="mt-3 inline-block rounded-full bg-[rgba(27,19,0,0.14)] px-3.5 py-1.5 text-sm font-bold">{o.safeToSpend < 0 ? "Nothing safe to spend yet" : `${whole(o.perDay)} a day for ${o.daysLeft} ${o.daysLeft === 1 ? "day" : "days"}`}</p>
+            <p className="mt-3 inline-block rounded-full bg-[rgba(27,19,0,0.14)] px-3.5 py-1.5 text-sm font-bold">{o.safeToSpend < 0 ? "Nothing free to spend yet" : `${whole(o.perDay)} a day for ${o.daysLeft} ${o.daysLeft === 1 ? "day" : "days"}`}</p>
           </div>
         </div>
       </section>
@@ -70,7 +70,7 @@ export default function Overview() {
 
       <Card title="Add spending"><QuickAdd /></Card>
 
-      <Card title="Coming up" action={<Link href="/bills" className="text-sm underline">All bills</Link>}>
+      <Card title="Bills before payday" action={<Link href="/bills" className="text-sm underline">All bills</Link>}>
         {coming.length === 0 ? <p className="text-zinc-600 dark:text-zinc-400">No bills left before payday.</p> : (
           <>
             <p className="mb-1 text-sm text-zinc-600 dark:text-zinc-400">{fmt(o.billsDue, { compact: true })} to pay before payday</p>
@@ -79,7 +79,7 @@ export default function Overview() {
         )}
       </Card>
 
-      <Card title="Money in the bank">
+      <Card title="Balance until payday">
         <div className="chart h-44" role="img" aria-label={`Bank balance until payday. Lowest ${fmt(lowest.balance, { compact: true })} on ${fmtDate(lowest.date)}.`}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chart} margin={{ left: 0, right: 8, top: 4 }}>
@@ -125,7 +125,7 @@ export default function Overview() {
         )}
       </Card>
 
-      <Card title="Latest" action={<Link href="/spending" className="text-sm underline">View all</Link>}>
+      <Card title="Recent spending" action={<Link href="/spending" className="text-sm underline">View all</Link>}>
         {s.transactions.length === 0 ? <p className="text-zinc-600 dark:text-zinc-400">Nothing yet. Try “coffee 4.50” above.</p> : (
           <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {s.transactions.slice(0, 5).map((t) => (

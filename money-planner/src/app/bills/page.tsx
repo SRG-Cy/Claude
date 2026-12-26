@@ -39,7 +39,7 @@ export default function Bills() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
-      <h1 className="text-3xl font-semibold">{o.billsDue === 0 ? "No bills left before payday." : `${fmt(o.billsDue, { compact: true })} of bills left. ${lowest.balance >= 0 ? "You have enough." : `You are short by ${fmt(-lowest.balance, { compact: true })}.`}`}</h1>
+      <h1 className="text-3xl font-semibold">{o.billsDue === 0 ? "No bills left before payday." : `${fmt(o.billsDue, { compact: true })} of bills left. ${lowest.balance >= 0 ? "Your balance covers them." : `You are short by ${fmt(-lowest.balance, { compact: true })}.`}`}</h1>
       <p className="text-zinc-600 dark:text-zinc-400">Lowest balance before payday: {fmt(lowest.balance, { compact: true })} on {fmtDate(lowest.date)}. Payday adds {fmt(s.pay.income, { compact: true })} on {fmtDate(o.payday)}.</p>
 
       <Card title="Add a bill">

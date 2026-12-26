@@ -96,7 +96,7 @@ export default function Reports() {
         {sel && sel.share !== null && <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">{sel.month === cur ? `You have kept ${pct(sel.share)} of your pay so far this month (${rating(sel.share)}), and more bills may still come out.` : `You kept ${pct(sel.share)} of your pay that month (${rating(sel.share)}).`}</p>}
       </Card>
 
-      <Card title="Own and owe">
+      <Card title="Net worth">
         <dl className="grid grid-cols-3 gap-2 text-sm">
           <div><dt className="text-zinc-600 dark:text-zinc-400">You own</dt><dd className="text-lg font-semibold tabular-nums">{fmt(nw.own, { compact: true })}</dd></div>
           <div><dt className="text-zinc-600 dark:text-zinc-400">You owe</dt><dd className="text-lg font-semibold tabular-nums">{fmt(nw.owe, { compact: true })}</dd></div>
@@ -105,7 +105,7 @@ export default function Reports() {
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Own is the bank plus what is saved in goals. Owe is your debts.</p>
       </Card>
 
-      <div><Btn variant="ghost" onClick={download}>Download spending (CSV)</Btn></div>
+      <div><Btn variant="ghost" onClick={download}>Export spending (CSV)</Btn></div>
     </div>
   );
 }

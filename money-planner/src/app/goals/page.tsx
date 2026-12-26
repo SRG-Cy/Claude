@@ -76,7 +76,7 @@ export default function Goals() {
       </Card>
 
       {wGoal && (
-        <Card title="What if you saved more?">
+        <Card title="Try saving more">
           <div className="space-y-3">
             {open.length > 1 && <Field label="Goal to try it on"><select className={inputCls} value={wGoal.id} onChange={(e) => setPick(e.target.value)}>{open.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></Field>}
             <Slider label={`Extra each payday for ${wGoal.name}`} value={extra} max={STEP[s.displayCurrency] * 10} step={STEP[s.displayCurrency] / 2} onChange={setExtra} text={`${nice(extra, s.displayCurrency)} more`} />

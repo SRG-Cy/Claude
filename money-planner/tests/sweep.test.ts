@@ -8,7 +8,7 @@ import { convertMinor, money, type Rates } from "../src/lib/currency/money";
 import { reduce, type Action } from "../src/lib/store/reducer";
 import { isPlannerState } from "../src/lib/store/storage";
 import { debtLines, monthlyReport } from "../src/lib/engine/insights";
-import { sampleState } from "../src/lib/seed/sample";
+import { demoState as sampleState } from "./fixtures/demoSample";
 import { demoState } from "./fixtures/demoSample";
 
 const rates = (inr = 90, eur = 0.9): Rates => ({ base: "USD", asOf: "x", fetchedAt: 0, source: "t", rates: { USD: 1, EUR: eur, INR: inr } });

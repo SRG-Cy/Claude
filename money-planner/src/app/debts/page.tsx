@@ -45,7 +45,7 @@ export default function Debts() {
   const wTarget = target ? lines.find((l) => l.debt.id === target.id) : undefined;
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4">
-      <h1 className="text-3xl font-semibold">{s.debts.length === 0 ? "No debts." : owed === 0 ? "You are debt-free." : first ? `${first.name} goes first.` : "Your debts"}</h1>
+      <h1 className="text-3xl font-semibold">{s.debts.length === 0 ? "No debts." : owed === 0 ? "You are debt-free." : first ? `Pay ${first.name} first.` : "Your debts"}</h1>
       {owed > 0 && <p className="text-zinc-600 dark:text-zinc-400">{fmt(owed, { compact: true })} owed. {fmt(perPayday, { compact: true })} goes to debts each payday{free ? `, and you are debt-free by ${fmtDateY(free, today)}` : ", but at least one is not on track to be paid off"}.</p>}
       {first && owed > 0 && s.debts.filter((d) => d.balance > 0).length > 1 && (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{first.apr > 0 ? `${first.name} charges the most interest (${first.apr}% a year), so spare money saves the most there.` : "None of them charge interest, so clearing the smallest first leaves you with fewer bills sooner."}</p>
@@ -81,7 +81,7 @@ export default function Debts() {
       </Card>
 
       {target && (
-        <Card title="What if you paid more?">
+        <Card title="Try paying more">
           <div className="space-y-3">
             {s.debts.filter((d) => d.balance > 0).length > 1 && (
               <Field label="Debt to try it on"><select className={inputCls} value={target.id} onChange={(e) => setPick(e.target.value)}>{s.debts.filter((d) => d.balance > 0).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>

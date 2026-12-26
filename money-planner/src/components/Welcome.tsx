@@ -39,8 +39,8 @@ export default function Welcome() {
 
   return (
     <div className="mx-auto max-w-md p-6">
-      <h1 className="text-3xl font-bold tracking-tight">Know what you can spend today.</h1>
-      <p className="mt-2 text-zinc-600 dark:text-zinc-400">Spendable keeps back your bills, goals and debts, and tells you what is safe to spend each day until payday. Everything stays in this browser.</p>
+      <h1 className="text-3xl font-bold tracking-tight">One number: what you can spend today.</h1>
+      <p className="mt-2 text-zinc-600 dark:text-zinc-400">Spendable keeps back your bills, goals and debts, and shows what is left to spend each day until payday. Everything stays in this browser.</p>
       <div className="card mt-6">
       <form onSubmit={go} className="space-y-4" noValidate>
         <Field label="Your currency">
@@ -48,8 +48,8 @@ export default function Welcome() {
             {CURRENCY_CODES.map((c) => <option key={c} value={c}>{c} · {CURRENCIES[c].name}</option>)}
           </select>
         </Field>
-        <Field label="Money in the bank now" error={errs.bank}><input className={inputCls} inputMode="decimal" value={bank} onChange={(e) => setBank(e.target.value)} placeholder="1,294" /></Field>
-        <Field label="How much you get paid" error={errs.income}><input className={inputCls} inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} placeholder="3,000" /></Field>
+        <Field label="Your account balance now" error={errs.bank}><input className={inputCls} inputMode="decimal" value={bank} onChange={(e) => setBank(e.target.value)} placeholder="1,500" /></Field>
+        <Field label="How much you get paid" error={errs.income}><input className={inputCls} inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} placeholder="2,800" /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Next payday" error={errs.payday}><input className={inputCls} type="date" value={payday} onChange={(e) => setPayday(e.target.value)} /></Field>
           <Field label="How often">

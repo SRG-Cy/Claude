@@ -5,7 +5,7 @@ const BASE = process.env.BASE || "http://localhost:3000";
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : fail++; console.log(`  ${c ? "ok  " : "FAIL"} ${m}`); };
 const rates = (ctx) => ctx.route(/frankfurter\.dev|er-api\.com/, (r) => r.fulfill({ json: { base: "USD", date: "2026-12-24", rates: { EUR: 0.9, INR: 90 } }, headers: { "access-control-allow-origin": "*" } }));
-const state = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("money_planner_v1")).state);
+const state = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("spendable_v1")).state);
 // independent re-computation of a payoff (monthly pay, interest before each payment)
 const payoff = (B, apr, P, ppy = 12) => { let bal = B, interest = 0, n = 0; const r = apr / 100 / ppy; while (bal > 0 && n < 1200) { n++; const i = bal * r; interest += i; bal = bal + i - P; if (P <= i && r > 0) return { n: null }; } return { n, interest: Math.round(interest) }; };
 // whole dollars when exact, otherwise cents, the way the page shows money
@@ -20,35 +20,35 @@ const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
   console.log("\n# debts");
   await p.goto(BASE + "/debts"); await p.locator("main h1").waitFor();
-  ok(await p.getByRole("heading", { level: 1 }).innerText() === "Credit card goes first.", "headline: Credit card goes first (highest interest)");
+  ok(await p.getByRole("heading", { level: 1 }).innerText() === "Pay Store card first.", "headline: Store card first (highest interest)");
   ok(await p.getByText("Pay first").count() === 1, "exactly one 'Pay first' badge");
   const text = await p.locator("main").innerText();
-  const cc = payoff(124000, 19, 9000), car = payoff(360000, 6, 12000), sofa = payoff(24000, 0, 4000);
+  const cc = payoff(86000, 22, 7000), car = payoff(540000, 4.5, 11000), sofa = payoff(30000, 0, 5000); // Store card, Student loan, Dental plan
   ok(text.includes(`(${cc.n} paydays)`) && text.includes(`(${car.n} paydays)`) && text.includes(`(${sofa.n} paydays)`), `payoff counts match an independent calculation: card ${cc.n}, car ${car.n}, sofa ${sofa.n}`);
   ok(text.includes(usd(cc.interest) + " interest") && text.includes(usd(car.interest) + " interest") && text.includes("$0 interest"), `interest totals match: card ${usd(cc.interest)}, car ${usd(car.interest)}`);
   ok(/debt-free by [A-Z][a-z]{2} \d+, \d{4}/.test(text), "the debt-free date shows its year (it is a year or more away)");
-  ok(text.includes("$52,... ".slice(0, 0) + "owed") && text.includes("$50") || text.includes("$5,080 owed"), "total owed $5,080");
+  ok(text.includes("$6,560 owed"), "total owed $6,560");
 
   // pay now moves money bank -> debt
   const before = await state(p);
-  await p.getByRole("button", { name: "Pay $20 now towards Sofa" }).click(); await p.waitForTimeout(200);
+  await p.getByRole("button", { name: "Pay $20 now towards Dental plan" }).click(); await p.waitForTimeout(200);
   const after = await state(p);
-  ok(after.bank === before.bank - 2000 && after.debts.find((d) => d.name === "Sofa").balance === 22000, "Pay $20 now: bank -$20 and Sofa 240 -> 220");
+  ok(after.bank === before.bank - 2000 && after.debts.find((d) => d.name === "Dental plan").balance === 28000, "Pay $20 now: bank -$20 and Dental plan 300 -> 280");
   // nudge
-  await p.getByRole("button", { name: "Pay $10 more each payday on Sofa" }).click(); await p.waitForTimeout(150);
-  ok((await state(p)).debts.find((d) => d.name === "Sofa").perPayday === 5000, "+$10 raises Sofa's payment to $50");
+  await p.getByRole("button", { name: "Pay $10 more each payday on Dental plan" }).click(); await p.waitForTimeout(150);
+  ok((await state(p)).debts.find((d) => d.name === "Dental plan").perPayday === 6000, "+$10 raises Dental plan's payment to $60");
   // double click on Delete only deletes one
-  const n0 = (await state(p)).debts.length; await p.getByRole("button", { name: "Delete Sofa" }).dblclick(); await p.waitForTimeout(250);
+  const n0 = (await state(p)).debts.length; await p.getByRole("button", { name: "Delete Dental plan" }).dblclick(); await p.waitForTimeout(250);
   ok((await state(p)).debts.length === n0 - 1, `double-clicking Delete removes exactly one debt (${n0} -> ${(await state(p)).debts.length})`);
 
   console.log("\n# debts: what if");
   const slide = async (label, v) => { const el = p.getByLabel(label); await el.evaluate((e, v) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(e, String(v)); e.dispatchEvent(new Event("input", { bubbles: true })); }, v); await p.waitForTimeout(150); };
   ok(await p.getByText("Move the slider to see").isVisible(), "at zero the page invites you to move the slider");
-  await slide(/Extra each payday on Credit card/, 30);
-  const alt = payoff(124000, 19, 12000); const sooner = cc.n - alt.n, saved = cc.interest - alt.interest;
+  await slide(/Extra each payday on Store card/, 30);
+  const alt = payoff(86000, 22, 10000); const sooner = cc.n - alt.n, saved = cc.interest - alt.interest;
   const sentence = await p.locator("[aria-live=polite]").filter({ hasText: "sooner" }).innerText();
   ok(sentence.includes(`${pl(sooner, "payday")} sooner`) && sentence.includes(usd(saved) + " less interest"), `paying $30 more: ${sooner} paydays sooner, ${usd(saved)} less interest (independent calc) -> "${sentence.slice(0, 90)}..."`);
-  ok(await p.getByLabel(/Extra each payday on Credit card/).getAttribute("aria-valuetext") === "$30 more", "the slider reads its value out as text");
+  ok(await p.getByLabel(/Extra each payday on Store card/).getAttribute("aria-valuetext") === "$30 more", "the slider reads its value out as text");
   // a debt that never pays off
   await p.getByLabel("Debt", { exact: true }).fill("Payday loan"); await p.getByLabel(/Amount owed/).fill("1200"); await p.getByLabel(/Interest a year/).fill("12"); await p.getByLabel(/Pay each payday/).fill("10");
   await p.getByRole("button", { name: "Add debt" }).click(); await p.waitForTimeout(250);
@@ -65,7 +65,7 @@ const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   console.log("\n# goals: what if");
   await p.goto(BASE + "/goals"); await p.locator("main h1").waitFor();
   await slide(/Extra each payday for/, 30);
-  const g = (await state(p)).goals.find((x) => x.name === "Lisbon trip"); // default is the first open goal
+  const g = (await state(p)).goals.find((x) => x.name === "Beach holiday"); // default is the first open goal
   const base = Math.ceil((g.target - g.saved) / g.perPayday), alt2 = Math.ceil((g.target - g.saved) / (g.perPayday + 3000));
   const gs = await p.locator("[aria-live=polite]").filter({ hasText: /sooner|No difference/ }).innerText();
   ok(gs.includes(`${pl(base - alt2, "payday")} sooner`), `saving $30 more: ${base} -> ${alt2} paydays (${base - alt2} sooner): "${gs.slice(0, 80)}..."`);
@@ -87,25 +87,25 @@ const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const cats = await p.locator("main section").filter({ hasText: `Where ${label} went` }).locator("li").allInnerTexts();
   const catSum = cats.filter((t) => !t.startsWith("Bills paid")).reduce((n, t) => n + Number(t.match(/\$([\d,]+)/)[1].replace(/,/g, "")), 0);
   ok(Number.isFinite(spend) && catSum === spend, `the month's categories add up to its spending ($${catSum} vs $${spend})`);
-  const nw = await p.locator("section").filter({ hasText: "Own and owe" }).innerText();
+  const nw = await p.locator("section").filter({ hasText: "Net worth" }).innerText();
   const st = await state(p); const own = Math.max(0, st.bank) + st.goals.reduce((n, x) => n + x.saved, 0), owe = st.debts.reduce((n, d) => n + d.balance, 0);
   ok(nw.includes(usd(own)) && nw.includes(usd(owe)) && nw.includes(usd(own - owe)), `net worth: own ${usd(own)}, owe ${usd(owe)}, net ${usd(own - owe)}`);
-  const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /Download spending/ }).click()]);
-  ok(fs.readFileSync(await dl.path(), "utf8").includes("Groceries"), "CSV download works from Reports too");
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /Export spending/ }).click()]);
+  ok(fs.readFileSync(await dl.path(), "utf8").includes("Supermarket"), "CSV download works from Reports too");
 
   console.log("\n# a brand new account");
   {
     const c2 = await b.newContext(); await rates(c2); const q = await c2.newPage();
-    await q.goto(BASE + "/"); await q.getByLabel("Money in the bank now").fill("500"); await q.getByLabel("How much you get paid").fill("2000");
+    await q.goto(BASE + "/"); await q.getByLabel("Your account balance now").fill("500"); await q.getByLabel("How much you get paid").fill("2000");
     await q.getByLabel("Next payday").fill(new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10));
     await q.getByRole("button", { name: "Set up my planner" }).click(); await q.getByTestId("safe").waitFor();
     await q.goto(BASE + "/reports"); await q.locator("main h1").waitFor();
     ok(await q.getByRole("heading", { level: 1 }).innerText() === "Reports fill in as you use the app.", "Reports says it fills in over time, and does not invent history");
     ok(await q.locator("tbody tr").count() === 1, "just the current month");
     await q.goto(BASE + "/debts"); await q.locator("main h1").waitFor();
-    ok(await q.getByRole("heading", { level: 1 }).innerText() === "No debts." && !(await q.getByText("What if you paid more?").count()), "Debts says so, with no what-if card");
+    ok(await q.getByRole("heading", { level: 1 }).innerText() === "No debts." && !(await q.getByText("Try paying more").count()), "Debts says so, with no what-if card");
     await q.goto(BASE + "/goals"); await q.locator("main h1").waitFor();
-    ok(!(await q.getByText("What if you saved more?").count()), "Goals shows no what-if card when there are no goals");
+    ok(!(await q.getByText("Try saving more").count()), "Goals shows no what-if card when there are no goals");
     await c2.close();
   }
 
@@ -132,7 +132,7 @@ const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const inr = await p.locator("main").innerText();
   ok(/₹/.test(inr) && !/\$/.test(inr.replace(/\$0/g, "")), "debts show only rupees");
   ok(await p.getByRole("button", { name: /Pay ₹1,000 now towards/ }).first().isVisible(), "the Pay-now button is a round ₹1,000");
-  const b4 = await state(p); await p.getByRole("button", { name: /Pay ₹1,000 now towards Car loan/ }).click(); await p.waitForTimeout(200);
+  const b4 = await state(p); await p.getByRole("button", { name: /Pay ₹1,000 now towards Student loan/ }).click(); await p.waitForTimeout(200);
   const a4 = await state(p); ok(b4.bank - a4.bank === 1111, `paying ₹1,000 takes $11.11 from the bank at the 90 rate (${(b4.bank - a4.bank) / 100})`);
   await slide(/Extra each payday on/, 1500); ok((await p.getByLabel(/Extra each payday on/).getAttribute("aria-valuetext")).includes("₹1,500"), "the slider speaks rupees");
 

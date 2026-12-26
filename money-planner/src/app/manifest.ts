@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Spendable",
     short_name: "Spendable",
-    description: "Know what you can spend today.",
+    description: "One number for what you can safely spend each day until payday.",
     start_url: "/",
     scope: "/",
     display: "standalone",

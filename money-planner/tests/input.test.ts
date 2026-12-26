@@ -130,7 +130,7 @@ describe("csv export is safe to open in a spreadsheet", () => {
 });
 
 import { backupSummary, parseBackup } from "../src/lib/store/backup";
-import { sampleState } from "../src/lib/seed/sample";
+import { demoState as sampleState } from "./fixtures/demoSample";
 describe("restoring a backup", () => {
   const good = sampleState("2026-12-24");
   it("accepts what 'Download everything' writes, and a bare state", () => {
@@ -173,7 +173,7 @@ describe("gaps found by mutation testing: backup size and the spending CSV", () 
       { id: "2", date: "2026-12-23", name: "=cmd|' /C calc'!A0", category: "Fun", amount: { minor: 1200, currency: "EUR" as const }, homeMinor: 1333 },
     ] };
     const text = spendingCsv(s, toMajor);
-    expect(text.startsWith(CSV_BOM + '"Date","What","Budget","Amount","Currency"')).toBe(true);
+    expect(text.startsWith(CSV_BOM + '"Date","Description","Budget","Amount","Currency"')).toBe(true);
     const lines = text.slice(1).split("\n");
     expect(lines).toHaveLength(3);
     expect(lines[1]).toBe('"2026-12-24","Coffee","Food",4.5,"USD"');

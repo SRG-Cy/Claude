@@ -6,8 +6,8 @@ export const SAMPLE_TODAY = "2026-12-24";
 const c = (dollars: number) => Math.round(dollars * 100);
 
 /**
- * Sample data that mirrors the reference demo, in USD, with every date relative to `today` so it is
- * always current: payday in 14 days, $594 safe to spend, about $42 a day.
+ * Example data for "Try it with sample data", in USD. Every date is relative to `today`, so it is always current:
+ * payday in 11 days, $880 to spend until then, exactly $80 a day. All names and figures are invented.
  */
 export function sampleState(today: string = SAMPLE_TODAY): PlannerState {
   const at = (n: number) => addDays(today, n);
@@ -18,66 +18,66 @@ export function sampleState(today: string = SAMPLE_TODAY): PlannerState {
     id, date: at(off), name, category, amount: { minor: c(dollars), currency: "USD" }, homeMinor: c(dollars),
   });
   // Five earlier months so Reports has something to show. They all fall before the current pay period, so
-  // they never change safe-to-spend, the budgets or the balance chart.
+  // they never change the daily number, the budgets or the balance chart.
   const startedOn = `${addMonthsClamped(today, -5).slice(0, 7)}-01`;
-  const spend = [[1180, 410, 88, 142, 260], [1090, 372, 120, 96, 0], [1235, 445, 64, 180, 90], [1010, 358, 70, 125, 0], [1150, 399, 150, 110, 75]];
+  // [month back, food, fun, transport, gifts]
+  const spend = [[1, 352, 96, 118, 55], [2, 331, 84, 109, 0], [3, 389, 131, 124, 70], [4, 318, 72, 98, 0], [5, 366, 108, 112, 45]];
   const past: Transaction[] = [];
   const pastBills: Bill[] = [];
-  for (let m = 1; m <= 5; m++) {
+  for (const [m, food, fun, transport, gifts] of spend) {
     const base = addMonthsClamped(today, -m);
     const dayOf = (d: number) => `${base.slice(0, 7)}-${String(d).padStart(2, "0")}`;
-    const [, food, fun, transport, gifts] = spend[m - 1];
     const row = (k: string, d: number, name: string, category: string, dollars: number) => dollars > 0 ? past.push({ id: `h${m}${k}`, date: dayOf(d), name, category, amount: { minor: c(dollars), currency: "USD" }, homeMinor: c(dollars) }) : 0;
-    row("a", 6, "Groceries", "Food", food); row("b", 14, "Dinner out", "Fun", fun); row("c", 18, "Fuel and fares", "Transport", transport); row("d", 22, "Presents", "Gifts", gifts);
-    pastBills.push({ id: `hb${m}`, name: "Rent", amount: c(980), dueDate: dayOf(1), recurring: false, paidOn: [dayOf(1)] });
-    pastBills.push({ id: `hc${m}`, name: "Other bills", amount: c(250), dueDate: dayOf(3), recurring: false, paidOn: [dayOf(3)] });
+    row("a", 5, "Supermarket", "Food", food); row("b", 13, "Weekend out", "Fun", fun); row("c", 17, "Fuel and bus", "Transport", transport); row("d", 23, "Gifts", "Gifts", gifts);
+    pastBills.push({ id: `hb${m}`, name: "Rent", amount: c(900), dueDate: dayOf(1), recurring: false, paidOn: [dayOf(1)] });
+    pastBills.push({ id: `hc${m}`, name: "Other bills", amount: c(210), dueDate: dayOf(3), recurring: false, paidOn: [dayOf(3)] });
   }
   // keep history strictly before the current pay period (it starts one month before the next payday)
-  const periodStart = addMonthsClamped(at(14), -1);
+  const periodStart = addMonthsClamped(at(11), -1);
   const before = <T extends { date?: string; dueDate?: string }>(xs: T[]) => xs.filter((x) => (x.date ?? x.dueDate ?? "") < periodStart);
   return {
     homeCurrency: "USD",
     displayCurrency: "USD",
-    bank: c(1294),
-    pay: { anchor: at(14), frequency: "monthly", income: c(3000) },
+    bank: c(1470),
+    pay: { anchor: at(11), frequency: "monthly", income: c(2800) },
     lastRollover: today,
     startedOn,
     bills: [
-      bill("b1", "Phone", 28, 2),
-      bill("b2", "Music", 11, 3),
-      bill("b3", "Electricity", 64, 6),
-      bill("b4", "Internet", 40, 9),
-      bill("b5", "Gym", 32, 12),
-      bill("b6", "Insurance", 75, 13),
-      bill("b7", "Rent", 980, 19),
+      bill("b1", "Mobile plan", 32, 1),
+      bill("b2", "Streaming", 13, 4),
+      bill("b3", "Power", 71, 7),
+      bill("b4", "Broadband", 45, 8),
+      bill("b5", "Fitness club", 29, 10),
+      bill("b6", "Car insurance", 64, 12),
+      bill("b7", "Rent", 900, 13),
       ...before(pastBills),
     ],
     goals: [
-      { id: "g1", name: "Lisbon trip", target: c(900), saved: c(540), perPayday: c(100) },
-      { id: "g2", name: "New laptop", target: c(1400), saved: c(420), perPayday: c(60) },
-      { id: "g3", name: "Rainy day", target: c(600), saved: c(510), perPayday: c(40) },
+      { id: "g1", name: "Beach holiday", target: c(1200), saved: c(480), perPayday: c(80) },
+      { id: "g2", name: "New bike", target: c(650), saved: c(390), perPayday: c(50) },
+      { id: "g3", name: "Safety net", target: c(1000), saved: c(760), perPayday: c(40) },
     ],
     debts: [
-      { id: "d1", name: "Credit card", balance: c(1240), apr: 19, perPayday: c(90) },
-      { id: "d2", name: "Car loan", balance: c(3600), apr: 6, perPayday: c(120) },
-      { id: "d3", name: "Sofa", balance: c(240), apr: 0, perPayday: c(40) },
+      { id: "d1", name: "Store card", balance: c(860), apr: 22, perPayday: c(70) },
+      { id: "d2", name: "Student loan", balance: c(5400), apr: 4.5, perPayday: c(110) },
+      { id: "d3", name: "Dental plan", balance: c(300), apr: 0, perPayday: c(50) },
     ],
     budgets: [
-      { category: "Food", limit: c(420) },
-      { category: "Fun", limit: c(150) },
-      { category: "Transport", limit: c(140) },
-      { category: "Home", limit: c(190) },
-      { category: "Gifts", limit: c(100) },
-      { category: "Clothes", limit: c(120) },
+      { category: "Food", limit: c(380) },
+      { category: "Fun", limit: c(120) },
+      { category: "Transport", limit: c(130) },
+      { category: "Home", limit: c(160) },
+      { category: "Gifts", limit: c(80) },
+      { category: "Clothes", limit: c(110) },
     ],
     transactions: [
-      tx("t1", 0, "Weekly groceries", "Food", 239),
-      tx("t2", -1, "Cinema for two", "Fun", 68),
-      tx("t3", -2, "Train pass", "Transport", 67),
-      tx("t4", -3, "Desk lamp", "Home", 54),
-      tx("t5", -4, "Scarf for Ana", "Gifts", 80),
-      tx("t6", -6, "Winter socks", "Clothes", 18),
+      tx("t1", 0, "Supermarket shop", "Food", 142),
+      tx("t2", -1, "Concert tickets", "Fun", 55),
+      tx("t3", -2, "Bus top-up", "Transport", 40),
+      tx("t4", -3, "Light bulbs", "Home", 23),
+      tx("t5", -4, "Birthday gift", "Gifts", 37),
+      tx("t6", -6, "Rain jacket", "Clothes", 59),
       ...before(past),
-    ],
+    ].sort((x, y) => y.date.localeCompare(x.date)), // newest first, as the app keeps it
   };
 }

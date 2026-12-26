@@ -5,7 +5,7 @@ import { debtFirst, debtLines, debtWhatIf, goalWhatIf, monthBreakdown, monthlyRe
 import { debtPayoff, overview, budgetUsage } from "../src/lib/engine/planner";
 import { periodStart } from "../src/lib/engine/dates";
 import type { Debt, PlannerState } from "../src/lib/engine/types";
-import { sampleState } from "../src/lib/seed/sample";
+import { demoState as sampleState } from "./fixtures/demoSample";
 import { reduce } from "../src/lib/store/reducer";
 import { isPlannerState } from "../src/lib/store/storage";
 import { demoState } from "./fixtures/demoSample";

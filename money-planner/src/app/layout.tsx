@@ -12,7 +12,7 @@ const display = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: "Spendable",
-  description: "Know what you can spend today.",
+  description: "One number for what you can safely spend each day until payday.",
   applicationName: "Spendable",
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],

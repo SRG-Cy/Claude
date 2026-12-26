@@ -30,12 +30,12 @@ const CASES = [
     await p.clock.install({ time: new Date(utc) });
     await p.goto(BASE + "/");
     await p.getByRole("button", { name: "Try it with sample data" }).click(); await p.getByTestId("safe").waitFor();
-    const st = await p.evaluate(() => JSON.parse(localStorage.getItem("money_planner_v1")).state);
+    const st = await p.evaluate(() => JSON.parse(localStorage.getItem("spendable_v1")).state);
     const days = Math.round((Date.parse(st.pay.anchor + "T00:00:00Z") - Date.parse(want + "T00:00:00Z")) / 864e5);
     await p.getByLabel("Add spending").fill("tz probe 3 food"); await p.getByLabel("Add spending").press("Enter"); await p.waitForTimeout(150);
-    const probe = (await p.evaluate(() => JSON.parse(localStorage.getItem("money_planner_v1")).state)).transactions.find((t) => t.name.toLowerCase() === "tz probe");
+    const probe = (await p.evaluate(() => JSON.parse(localStorage.getItem("spendable_v1")).state)).transactions.find((t) => t.name.toLowerCase() === "tz probe");
     const safe = await p.getByTestId("safe").innerText();
-    ok(st.lastRollover === want && days === 14 && probe?.date === want && safe.includes("$"), `${tz} at ${utc}: sees ${want}, payday in ${days} days, new payment dated ${probe?.date}`);
+    ok(st.lastRollover === want && days === 11 && probe?.date === want && safe.includes("$"), `${tz} at ${utc}: sees ${want}, payday in ${days} days, new payment dated ${probe?.date}`);
     await ctx.close();
   }
   console.log(`\n${pass} passed, ${fail} failed`); await b.close(); process.exit(fail ? 1 : 0);

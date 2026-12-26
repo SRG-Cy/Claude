@@ -35,7 +35,7 @@ export default function QuickAdd() {
   return (
     <form onSubmit={submit} className="space-y-2" aria-label="Quick add">
       <div className="flex gap-2">
-        <input aria-label="Add spending" className={inputCls} placeholder="Add spending, like coffee 4.50" value={text} maxLength={120}
+        <input aria-label="Add spending" className={inputCls} placeholder="Type a spend, like lunch 12.50" value={text} maxLength={120}
           onChange={(e) => { setText(e.target.value); setError(null); }} autoComplete="off" />
         <Btn type="submit">Add</Btn>
       </div>

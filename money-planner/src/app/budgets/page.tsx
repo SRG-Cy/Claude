@@ -70,7 +70,7 @@ export default function Budgets() {
         )}
       </Card>
 
-      <Card title="Move money">
+      <Card title="Shift money between budgets">
         <form onSubmit={move} className="grid gap-3 sm:grid-cols-4" noValidate>
           <Field label="From"><select className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)}>{s.budgets.map((b) => <option key={b.category}>{b.category}</option>)}</select></Field>
           <Field label="To"><select className={inputCls} value={to} onChange={(e) => setTo(e.target.value)}>{s.budgets.map((b) => <option key={b.category}>{b.category}</option>)}</select></Field>

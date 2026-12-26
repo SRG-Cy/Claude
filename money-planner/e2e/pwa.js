@@ -65,7 +65,7 @@ const prefs = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("spendable
   ok(await p.evaluate(() => !!navigator.serviceWorker.controller), "after a reload the worker controls the page");
 
   console.log("\n# bill reminders");
-  const st = await p.evaluate(() => JSON.parse(localStorage.getItem("money_planner_v1")).state);
+  const st = await p.evaluate(() => JSON.parse(localStorage.getItem("spendable_v1")).state);
   const today = await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
   // an independent re-computation of "which bills fall on which days": a monthly bill repeats on its day of the month, clamped to the month's length
   const falls = (x, d) => { if (!x.recurring) return x.dueDate === d; if (x.dueDate > d) return false; const [y, m, dd] = d.split("-").map(Number); return dd === Math.min(Number(x.dueDate.slice(8)), new Date(Date.UTC(y, m, 0)).getUTCDate()); };
@@ -108,7 +108,7 @@ const prefs = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("spendable
   await p.reload(); await p.getByTestId("safe").waitFor();
   ok(await p.getByRole("list", { name: "Bill reminders" }).count() === 1, "damaged settings fall back to the defaults, not a crash");
   // an overdue bill is reported as overdue
-  await p.evaluate((t) => { const j = JSON.parse(localStorage.getItem("money_planner_v1")); j.state.bills.push({ id: "late1", name: "Old gym", amount: 2500, dueDate: t, recurring: false, paidOn: [] }); localStorage.setItem("money_planner_v1", JSON.stringify(j)); }, addDays(today, -1));
+  await p.evaluate((t) => { const j = JSON.parse(localStorage.getItem("spendable_v1")); j.state.bills.push({ id: "late1", name: "Old gym", amount: 2500, dueDate: t, recurring: false, paidOn: [] }); localStorage.setItem("spendable_v1", JSON.stringify(j)); }, addDays(today, -1));
   await p.reload(); await p.getByTestId("safe").waitFor();
   ok((await strip.innerText()).includes("Old gym was due yesterday"), "an overdue bill reads 'was due yesterday'");
   await p.getByRole("link", { name: "Go to bills" }).click(); await p.waitForURL(/\/bills/);
@@ -154,9 +154,9 @@ const prefs = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("spendable
   let down = false; try { await fetch(BASE + "/"); } catch { down = true; } ok(down, "the server is really down");
   await o.reload(); await o.getByTestId("safe").waitFor({ timeout: 15000 });
   ok(await o.getByTestId("safe").innerText() === safeOnline, `offline: the Overview opens with the same numbers (${safeOnline})`);
-  ok(await o.getByRole("heading", { level: 1 }).innerText() === "You can spend $42 a day.", "offline: the headline is right");
+  ok(await o.getByRole("heading", { level: 1 }).innerText() === "You have $80 a day to spend.", "offline: the headline is right");
   await o.getByRole("link", { name: "Debts" }).click(); await o.waitForURL(/\/debts/); await o.getByRole("heading", { level: 1 }).waitFor();
-  ok(await o.getByRole("heading", { level: 1 }).innerText() === "Credit card goes first.", "offline: tapping Debts works");
+  ok(await o.getByRole("heading", { level: 1 }).innerText() === "Pay Store card first.", "offline: tapping Debts works");
   for (const [path, h] of [["/reports", /kept/], ["/goals", null], ["/budgets", /left in your budgets/], ["/settings", null]]) {
     await o.goto(BASE + path); await o.locator("main h1, main h2").first().waitFor({ timeout: 15000 });
     ok(!h || h.test(await o.getByRole("heading", { level: 1 }).innerText()), `offline: ${path} opens${h ? " with its headline" : ""}`);
@@ -165,7 +165,7 @@ const prefs = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("spendable
   await o.goto(BASE + "/"); await o.getByTestId("safe").waitFor();
   await o.getByLabel("Add spending").fill("offline coffee 4.50"); await o.getByRole("button", { name: "Add", exact: true }).click(); await o.waitForTimeout(300);
   await o.reload(); await o.getByTestId("safe").waitFor();
-  const saved = await o.evaluate(() => JSON.parse(localStorage.getItem("money_planner_v1")).state.transactions.some((t) => /offline coffee/i.test(t.name)));
+  const saved = await o.evaluate(() => JSON.parse(localStorage.getItem("spendable_v1")).state.transactions.some((t) => /offline coffee/i.test(t.name)));
   ok(saved, "offline: a payment added now is saved and still there after a reload");
   const fontsOk = await o.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((f) => f.status === "loaded"); });
   ok(fontsOk, "offline: the app's own font still loads");
