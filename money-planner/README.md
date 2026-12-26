@@ -3,6 +3,20 @@
 A pay-period budgeting app: one number, "what can I spend today", worked out from your bank balance,
 bills due before payday, goal contributions and debt payments.
 
+## Try it
+
+You need Node.js 20.9 or newer (developed and tested on Node 22) and git.
+
+```
+git clone https://github.com/SRG-Cy/Claude.git
+cd Claude/money-planner
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 and press "Try it with sample data". Everything is saved in your browser only.
+Exchange rates need an internet connection; offline, the app keeps working in your home currency.
+
 ## Open source release checklist
 
 Before publishing, this must be done (see `tests/fixtures/demoSample.ts` for why it is a separate step):
