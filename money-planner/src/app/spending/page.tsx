@@ -35,11 +35,11 @@ export default function Spending() {
           <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {shown.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <div>
-                  <p className="font-medium">{t.name}</p>
+                <div className="min-w-0 max-w-full">
+                  <p className="font-medium break-words [overflow-wrap:anywhere]">{t.name}</p>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">{daysBetween(t.date, today) === 0 ? "Today" : daysBetween(t.date, today) === 1 ? "Yesterday" : fmtDate(t.date)}{t.amount.currency !== s.homeCurrency ? ` · paid ${formatMinor(t.amount.minor, t.amount.currency)}` : ""}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <select aria-label={`Budget for ${t.name}`} className="rounded-lg border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700" value={t.category} onChange={(e) => dispatch({ type: "setTransactionCategory", id: t.id, category: e.target.value })}>
                     {cats.map((c) => <option key={c}>{c}</option>)}
                   </select>

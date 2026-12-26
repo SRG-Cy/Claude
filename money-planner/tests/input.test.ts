@@ -105,3 +105,26 @@ describe("quick add", () => {
       if (r.ok) { expect(Number.isInteger(r.value.amount.minor) && r.value.amount.minor > 0).toBe(true); expect(isValidISODate(r.value.date)).toBe(true); expect(r.value.date <= ctx.today).toBe(true); expect(r.value.name.length).toBeGreaterThan(0); }
     }), { numRuns: 1500 }));
 });
+
+import { csvNumber, csvText } from "../src/lib/engine/csv";
+describe("csv export is safe to open in a spreadsheet", () => {
+  it("neutralises formula starters in text cells", () => {
+    for (const bad of ["=1+1", "+1", "-1", "@SUM(A1)", "\t=x", "\r=x", '=HYPERLINK("http://x","y")']) expect(csvText(bad).startsWith(`"'`)).toBe(true);
+  });
+  it("leaves ordinary text alone and doubles quotes", () => {
+    expect(csvText("Coffee")).toBe('"Coffee"');
+    expect(csvText('say "hi"')).toBe('"say ""hi"""');
+    expect(csvText("a=b")).toBe('"a=b"');
+  });
+  it("writes numbers bare, including refunds, and never NaN", () => {
+    expect(csvNumber(4.5)).toBe("4.5");
+    expect(csvNumber(-5)).toBe("-5");
+    expect(csvNumber(NaN)).toBe('""');
+  });
+  it("any text keeps its one-cell shape: quoted, and no unescaped quote inside", () => {
+    fc.assert(fc.property(fc.string(), (t) => {
+      const c = csvText(t);
+      return c.startsWith('"') && c.endsWith('"') && !c.slice(1, -1).replace(/""/g, "").includes('"') && !/^"[=+\-@\t\r]/.test(c);
+    }), { numRuns: 2000 });
+  });
+});

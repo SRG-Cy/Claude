@@ -43,8 +43,8 @@ CSV import, accounts and sync.
   `dateutil` (needs `python3` with `python-dateutil`).
 - `npm run e2e` (after `npm run build && npm start`): drives the real app in Chromium with mocked exchange rates
   (`LIVE=1` calls the real providers). `npm run a11y`: axe-core audit of every page, phone and desktop, light and dark.
-  Both need Playwright.
-- `npm run mutate`: breaks the code in 42 deliberate ways, one at a time; every one must make the tests fail.
+  `npm run e2e:deep`: hostile text, two tabs, 2,000 payments, a 320 px screen, 200% text, full storage, double clicks. `npm run e2e:tz`: "today" across 13 time zone and daylight-saving cases, checked against the time-zone database. All need Playwright.
+- `npm run mutate`: breaks the code in 47 deliberate ways, one at a time; every one must make the tests fail.
   Run it on a green suite only.
 - `npm run coverage`, `npm run live-rates` (calls the real rate providers; needs internet).
 
@@ -55,6 +55,9 @@ CSV import, accounts and sync.
 - Amounts you type in a form are read in the currency currently shown. Payments keep the currency you typed.
 - Switching your home currency converts everything once at today's rate; payments keep what you typed.
 - Deleting a goal returns what was saved in it to the bank.
+- Two tabs stay in step: a change in one shows in the other.
+- Double-clicking a destructive or "Mark paid" button acts once, because the next row slides under the pointer after the first click.
+- CSV export prefixes text that starts with = + - @ so a spreadsheet cannot run it as a formula.
 
 ## Known gaps
 

@@ -21,6 +21,11 @@ M=[
 ("rates","cache age boundary off","now - cached.fetchedAt < maxAgeMs","now - cached.fetchedAt <= maxAgeMs"),
 ("rates","rebase multiplies","rates[c] = r.rates[c] / k;","rates[c] = r.rates[c] * k;"),
 ("rates","manual rate drops cross factor","rates: { ...r.rates, [to]: perOne * rf }","rates: { ...r.rates, [to]: perOne }"),
+("csv","formula guard removed","const safe = /^[=+\\-@\\t\\r]/.test(v) ? `'${v}` : v;","const safe = v;"),
+("csv","guard forgets the minus sign","/^[=+\\-@\\t\\r]/","/^[=+@\\t\\r]/"),
+("csv","guard forgets the at sign","/^[=+\\-@\\t\\r]/","/^[=+\\-\\t\\r]/"),
+("csv","quotes not doubled",'.replace(/"/g, \'""\')',".replace(/\"/g, '\"')"),
+("csv","NaN written as a number","return Number.isFinite(n) ? String(n) : '\"\"';","return String(n);"),
 ("reducer","paying a bill adds to the bank","bank: s.bank + (a.paid ? -b.amount : b.amount),","bank: s.bank + (a.paid ? b.amount : -b.amount),"),
 ("reducer","transaction does not touch the bank","bank: s.bank - t.homeMinor };\n    }\n    case \"removeTransaction\"","bank: s.bank };\n    }\n    case \"removeTransaction\""),
 ("reducer","removing a transaction does not refund","bank: s.bank + t.homeMinor }","bank: s.bank }"),
@@ -45,7 +50,7 @@ M=[
 ("storage","fractional money accepted","Number.isInteger(n) && Math.abs(n) < 1e14","typeof n === \"number\" && Math.abs(n) < 1e14"),
 ("rates","transaction home value not locked (uses 1:1)","homeMinor: convertMinor(t.amount.minor, t.amount.currency, home, rates)","homeMinor: t.amount.minor"),
 ]
-path={'reducer':'src/lib/store/reducer.ts','planner2':'src/lib/engine/planner.ts','quick':'src/lib/engine/quickAdd.ts','validate':'src/lib/engine/validate.ts','storage':'src/lib/store/storage.ts','planner':'src/lib/engine/planner.ts','dates':'src/lib/engine/dates.ts','money':'src/lib/currency/money.ts','rates':'src/lib/currency/rates.ts'}
+path={'reducer':'src/lib/store/reducer.ts','planner2':'src/lib/engine/planner.ts','quick':'src/lib/engine/quickAdd.ts','validate':'src/lib/engine/validate.ts','storage':'src/lib/store/storage.ts','csv':'src/lib/engine/csv.ts','planner':'src/lib/engine/planner.ts','dates':'src/lib/engine/dates.ts','money':'src/lib/currency/money.ts','rates':'src/lib/currency/rates.ts'}
 # fix placeholder mutation 2 (bills due on payday counted)
 M[1]=("planner","bills due ON payday counted","periodStart(s.pay, today), addDays(payday, -1)).filter","periodStart(s.pay, today), payday).filter")
 shutil.copytree(root+'/src',root+'/.src_backup',dirs_exist_ok=True)

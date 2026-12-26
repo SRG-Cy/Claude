@@ -24,14 +24,14 @@ export default function Overview() {
   const chart = points.slice(0, -1).map((p) => ({ d: fmtDate(p.date), v: p.balance }));
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-4 p-4 md:grid-cols-2">
+    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:grid-cols-2 [&>*]:min-w-0">
       <div className="space-y-4 md:col-span-2">
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Payday in {o.daysLeft} {o.daysLeft === 1 ? "day" : "days"} · {fmtDate(o.payday)}</p>
         <h1 className="text-4xl font-semibold">{o.safeToSpend < 0 ? "You are over by " : "You can spend "}{o.safeToSpend < 0 ? fmt(-o.safeToSpend, { compact: true }) : `${whole(o.perDay)} a day`}.</h1>
       </div>
 
       <Card title="Safe to spend">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-5xl font-semibold tabular-nums" data-testid="safe">{fmt(o.safeToSpend, { compact: true })}</p>
           <span className={`rounded-full px-3 py-0.5 text-xs ${CHIP[o.status]}`}>{LABEL[o.status]}</span>
         </div>
@@ -91,7 +91,7 @@ export default function Overview() {
               return (
                 <li key={g.id}>
                   <div className="flex items-center justify-between text-sm">
-                    <span>{g.name} <span className="text-zinc-600 dark:text-zinc-400">{fmt(g.saved, { compact: true })} of {fmt(g.target, { compact: true })}{ready && g.saved < g.target ? ` · ready ${fmtDate(ready)}` : ""}</span></span>
+                    <span className="min-w-0 break-words [overflow-wrap:anywhere]">{g.name} <span className="text-zinc-600 dark:text-zinc-400">{fmt(g.saved, { compact: true })} of {fmt(g.target, { compact: true })}{ready && g.saved < g.target ? ` · ready ${fmtDate(ready)}` : ""}</span></span>
                     {tap !== null && g.saved < g.target && <Btn variant="ghost" aria-label={`Add ${nice(TAP[s.displayCurrency], s.displayCurrency)} to ${g.name}`} onClick={() => dispatch({ type: "contributeGoal", id: g.id, amount: tap })}>Add {nice(TAP[s.displayCurrency], s.displayCurrency)}</Btn>}
                   </div>
                   <Bar pct={g.target ? (g.saved / g.target) * 100 : 0} label={`${g.name} saved`} />
@@ -106,7 +106,7 @@ export default function Overview() {
         {s.transactions.length === 0 ? <p className="text-zinc-600 dark:text-zinc-400">Nothing yet. Try “coffee 4.50” above.</p> : (
           <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {s.transactions.slice(0, 5).map((t) => (
-              <li key={t.id} className="flex justify-between py-2"><span>{t.name} <span className="text-sm text-zinc-600 dark:text-zinc-400">· {t.category} · {daysBetween(t.date, today) === 0 ? "Today" : fmtDate(t.date)}</span></span><span className="tabular-nums">{fmt(t.homeMinor)}</span></li>
+              <li key={t.id} className="flex justify-between gap-2 py-2"><span className="min-w-0 break-words [overflow-wrap:anywhere]">{t.name} <span className="text-sm text-zinc-600 dark:text-zinc-400">· {t.category} · {daysBetween(t.date, today) === 0 ? "Today" : fmtDate(t.date)}</span></span><span className="tabular-nums">{fmt(t.homeMinor)}</span></li>
             ))}
           </ul>
         )}

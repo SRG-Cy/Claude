@@ -5,7 +5,7 @@ import { getRates, withManualRate, rebase, type RateStore } from "../currency/ra
 import { localISODate } from "../engine/dates";
 import type { CurrencyCode, ISODate, PlannerState } from "../engine/types";
 import { reduce, type Action } from "./reducer";
-import { loadState, RATES_KEY, saveState } from "./storage";
+import { loadState, RATES_KEY, saveState, STATE_KEY } from "./storage";
 
 export interface RatesInfo { asOf: string; source: string; stale: boolean; loading: boolean; error: string | null }
 
@@ -87,6 +87,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const id = setInterval(check, 60_000);
     document.addEventListener("visibilitychange", check);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", check); };
+  }, [ready]);
+
+  // 2b. another tab changed the saved data: show it, so two open tabs never overwrite each other.
+  // (Saving the identical text again does not fire another event, so the tabs cannot bounce it back and forth.)
+  useEffect(() => {
+    if (!ready) return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.storageArea !== localStorage || e.key !== STATE_KEY) return;
+      if (e.newValue === null) { window.location.reload(); return; } // the other tab erased everything
+      const next = loadState(localStorage);
+      if (next) rawDispatch({ type: "replace", state: next });
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, [ready]);
 
   // 3. save every change

@@ -54,9 +54,9 @@ export default function Budgets() {
           <ul className="space-y-4">
             {usage.categories.map((c) => (
               <li key={c.category}>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <span className="font-medium">{c.category}</span>
-                  <span className="flex items-center gap-1 text-sm">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0 font-medium break-words [overflow-wrap:anywhere]">{c.category}</span>
+                  <span className="flex flex-wrap items-center gap-1 text-sm">
                     <span className="mr-2 tabular-nums text-zinc-600 dark:text-zinc-400">{c.left >= 0 ? `${fmt(c.left, { compact: true })} left` : `${fmt(-c.left, { compact: true })} over`} of {fmt(c.limit, { compact: true })}</span>
                     <Btn variant="ghost" aria-label={`Take ${dStep} off ${c.category}`} onClick={() => dispatch({ type: "nudgeBudget", category: c.category, delta: -step })}>−</Btn>
                     <Btn variant="ghost" aria-label={`Add ${dStep} to ${c.category}`} onClick={() => dispatch({ type: "nudgeBudget", category: c.category, delta: step })}>+</Btn>

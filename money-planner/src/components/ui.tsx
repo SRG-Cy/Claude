@@ -26,9 +26,15 @@ export function Card({ title, children, action, className = "" }: { title?: stri
   );
 }
 
-export function Btn({ children, variant = "solid", ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "solid" | "ghost" | "danger" }) {
+/**
+ * `once` ignores the second click of a double-click. After a click the list often re-flows and the next row slides
+ * under the pointer, so a fast double-tap would otherwise act on two rows (pay two bills, delete two payments).
+ * It is on by default for destructive buttons. Keyboard and screen-reader activation (detail 0) is never affected.
+ */
+export function Btn({ children, variant = "solid", once, onClick, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "solid" | "ghost" | "danger"; once?: boolean }) {
   const v = { solid: "bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200", ghost: "border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800", danger: "border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950" }[variant];
-  return <button type="button" {...p} className={`rounded-full px-4 py-1.5 text-sm font-medium disabled:opacity-40 ${v} ${p.className ?? ""}`}>{children}</button>;
+  const guard = once ?? variant === "danger";
+  return <button type="button" {...p} onClick={onClick && ((e) => { if (guard && e.detail > 1) return; onClick(e); })} className={`rounded-full px-4 py-1.5 text-sm font-medium disabled:opacity-40 ${v} ${p.className ?? ""}`}>{children}</button>;
 }
 
 /** A labelled control. The label points at the control by id, so a <select>'s options never leak into its name. */

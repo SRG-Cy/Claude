@@ -17,7 +17,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     <>
       <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
         <Link href="/" className="font-semibold">Money Planner</Link>
-        <div className="flex items-center gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <label className="flex items-center gap-1">
             <span className="sr-only">Show amounts in</span>
             <select aria-label="Show amounts in" className="rounded-lg border border-zinc-300 bg-transparent px-2 py-1 dark:border-zinc-700" value={state.displayCurrency}

@@ -1,6 +1,7 @@
 {
   "name": "money-planner",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -14,7 +15,9 @@
     "mutate": "python3 -I scripts/mutate.py",
     "live-rates": "tsx scripts/live-rates.ts",
     "e2e": "node e2e/run.js",
-    "a11y": "node e2e/a11y.js"
+    "a11y": "node e2e/a11y.js",
+    "e2e:deep": "node e2e/deep.js",
+    "e2e:tz": "node e2e/tz.js"
   },
   "dependencies": {
     "next": "16.5.3",

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Btn, Card, Field, fmtDate, inputCls } from "@/components/ui";
 import { CURRENCIES, CURRENCY_CODES, toMajor, toMinor } from "@/lib/currency/money";
+import { CSV_BOM, csvNumber, csvText } from "@/lib/engine/csv";
 import type { CurrencyCode, Frequency } from "@/lib/engine/types";
 import { checkAmount, checkDate } from "@/lib/engine/validate";
 import { sampleState } from "@/lib/seed/sample";
@@ -50,9 +51,9 @@ export default function Settings() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `money-planner-${today}.json`; a.click(); URL.revokeObjectURL(a.href);
   };
   const csv = () => {
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const rows = [["Date", "What", "Budget", "Amount", "Currency"], ...s.transactions.map((t) => [t.date, t.name, t.category, String(toMajor(t.amount.minor, t.amount.currency)), t.amount.currency])];
-    const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv" });
+    const head = ["Date", "What", "Budget", "Amount", "Currency"].map(csvText).join(",");
+    const rows = s.transactions.map((t) => [csvText(t.date), csvText(t.name), csvText(t.category), csvNumber(toMajor(t.amount.minor, t.amount.currency)), csvText(t.amount.currency)].join(","));
+    const blob = new Blob([CSV_BOM + [head, ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "spending.csv"; a.click(); URL.revokeObjectURL(a.href);
   };
   const reset = (kind: "sample" | "erase") => {

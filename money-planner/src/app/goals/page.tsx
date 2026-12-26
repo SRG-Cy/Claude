@@ -50,7 +50,7 @@ export default function Goals() {
                 <li key={g.id}>
                   <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-medium">{g.name}</p>
+                      <p className="font-medium break-words [overflow-wrap:anywhere]">{g.name}</p>
                       <p className="text-sm text-zinc-600 dark:text-zinc-400">{fmt(g.saved, { compact: true })} of {fmt(g.target, { compact: true })} · {full ? "Reached" : ready && n !== null ? `ready ${fmtDate(ready)} (${n} ${n === 1 ? "payday" : "paydays"})` : "no payday contribution set"}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1 text-sm">
