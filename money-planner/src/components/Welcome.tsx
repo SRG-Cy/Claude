@@ -39,9 +39,10 @@ export default function Welcome() {
 
   return (
     <div className="mx-auto max-w-md p-6">
-      <h1 className="text-3xl font-semibold">Know what you can spend today.</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Know what you can spend today.</h1>
       <p className="mt-2 text-zinc-600 dark:text-zinc-400">Spendable keeps back your bills, goals and debts, and tells you what is safe to spend each day until payday. Everything stays in this browser.</p>
-      <form onSubmit={go} className="mt-6 space-y-4" noValidate>
+      <div className="card mt-6">
+      <form onSubmit={go} className="space-y-4" noValidate>
         <Field label="Your currency">
           <select className={inputCls} value={cur} onChange={(e) => setCur(e.target.value as CurrencyCode)}>
             {CURRENCY_CODES.map((c) => <option key={c} value={c}>{c} · {CURRENCIES[c].name}</option>)}
@@ -61,6 +62,7 @@ export default function Welcome() {
       </form>
       <p className="my-4 text-center text-sm text-zinc-500 dark:text-zinc-400">or</p>
       <Btn variant="ghost" className="w-full py-2.5" onClick={() => startFresh(sampleState(today))}>Try it with sample data</Btn>
+      </div>
     </div>
   );
 }

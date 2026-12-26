@@ -40,7 +40,7 @@ export default function Spending() {
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">{daysBetween(t.date, today) === 0 ? "Today" : daysBetween(t.date, today) === 1 ? "Yesterday" : fmtDate(t.date)}{t.amount.currency !== s.homeCurrency ? ` · paid ${formatMinor(t.amount.minor, t.amount.currency)}` : ""}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select aria-label={`Budget for ${t.name}`} className="rounded-lg border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700" value={t.category} onChange={(e) => dispatch({ type: "setTransactionCategory", id: t.id, category: e.target.value })}>
+                  <select aria-label={`Budget for ${t.name}`} className="input !w-auto !px-2 !py-1 text-sm" value={t.category} onChange={(e) => dispatch({ type: "setTransactionCategory", id: t.id, category: e.target.value })}>
                     {cats.map((c) => <option key={c}>{c}</option>)}
                   </select>
                   <span className="w-24 text-right tabular-nums">{fmt(t.homeMinor)}</span>

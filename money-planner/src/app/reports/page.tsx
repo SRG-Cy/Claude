@@ -6,11 +6,14 @@ import { monthBreakdown, monthlyReport, netWorth, rating } from "@/lib/engine/in
 import { spendingCsv } from "@/lib/engine/csv";
 import { toMajor } from "@/lib/currency/money";
 import { useApp } from "@/lib/store/AppProvider";
+import { useTheme } from "@/components/useTheme";
 
-const IN = "#047857", OUT = "#b45309"; // 3:1 or better against both the light and the dark page
+// chart series colours, 3:1 or better against the card in each theme
+const SERIES = { dark: { IN: "#ffc24d", OUT: "#8f95f0" }, light: { IN: "#b45309", OUT: "#4f46e5" } } as const;
 
 export default function Reports() {
   const { state: s, today, fmt } = useApp();
+  const { IN, OUT } = SERIES[useTheme()];
   const rows = monthlyReport(s, today, 6);
   const [chosen, setChosen] = useState<string | null>(null);
   const month = rows.find((r) => r.month === chosen)?.month ?? rows.at(-1)?.month ?? today.slice(0, 7);
@@ -42,12 +45,12 @@ export default function Reports() {
       )}
 
       <Card title="Pay in and money out">
-        <div role="img" aria-label={`Bar chart of pay in and money out for the last ${rows.length} months. The table below has the same numbers.`} className="h-56">
+        <div role="img" aria-label={`Bar chart of pay in and money out for the last ${rows.length} months. The table below has the same numbers.`} className="chart h-56">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} accessibilityLayer={false}>
-              <CartesianGrid vertical={false} strokeOpacity={0.25} />
+              <CartesianGrid vertical={false} />
               <XAxis dataKey="m" tickLine={false} axisLine={false} fontSize={12} />
-              <Tooltip formatter={(v) => fmt(Number(v))} cursor={{ fillOpacity: 0.08 }} contentStyle={{ borderRadius: 12, fontSize: 13 }} />
+              <Tooltip formatter={(v) => fmt(Number(v))} cursor={{ fillOpacity: 0.08 }} contentStyle={{ background: "var(--surface-b)", border: "1px solid var(--border)", borderRadius: 14, fontSize: 13, color: "var(--text)" }} labelStyle={{ color: "var(--text)" }} itemStyle={{ color: "var(--text)" }} />
               <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={null} />
               <RBar dataKey="Pay in" fill={IN} radius={[4, 4, 0, 0]} isAnimationActive={false} />
               <RBar dataKey="Bills and spending" fill={OUT} radius={[4, 4, 0, 0]} isAnimationActive={false} />

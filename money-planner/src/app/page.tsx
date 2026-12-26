@@ -17,6 +17,8 @@ export default function Overview() {
   const { points, lowest } = projectBalance(s, today);
   const start = periodStart(s.pay, today);
   const usage = budgetUsage(s, start, today);
+  const periodLen = Math.max(1, daysBetween(start, o.payday));
+  const elapsed = Math.min(periodLen, Math.max(0, daysBetween(start, today)));
   const coming = billsBetween(s.bills, start, addDays(o.payday, -1)).filter((x) => !x.paid);
   const whole = (n: number) => fmt(Math.floor(n / 100) * 100, { compact: true });
   const tap = toHome(TAP[s.displayCurrency]);
@@ -24,24 +26,42 @@ export default function Overview() {
   const chart = points.slice(0, -1).map((p) => ({ d: fmtDate(p.date), v: p.balance }));
 
   return (
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:grid-cols-2 [&>*]:min-w-0">
-      <div className="space-y-4 md:col-span-2">
+    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 p-4 md:grid-cols-2 md:items-start [&>*]:min-w-0">
+      <div className="space-y-2 md:col-span-2">
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Payday in {o.daysLeft} {o.daysLeft === 1 ? "day" : "days"} · {fmtDate(o.payday)}</p>
-        <h1 className="text-4xl font-semibold">{o.safeToSpend < 0 ? "You are over by " : "You can spend "}{o.safeToSpend < 0 ? fmt(-o.safeToSpend, { compact: true }) : `${whole(o.perDay)} a day`}.</h1>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{o.safeToSpend < 0 ? "You are over by " : "You can spend "}{o.safeToSpend < 0 ? fmt(-o.safeToSpend, { compact: true }) : `${whole(o.perDay)} a day`}.</h1>
       </div>
 
-      <Card title="Safe to spend">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-5xl font-semibold tabular-nums" data-testid="safe">{fmt(o.safeToSpend, { compact: true })}</p>
-          <span className={`rounded-full px-3 py-0.5 text-xs ${CHIP[o.status]}`}>{LABEL[o.status]}</span>
+      <section aria-label="Where your money goes" className="stack-scene self-start">
+        <div className="stack">
+          <div className="layer layer-back">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px] font-semibold"><span>In the bank</span><span className="tabular-nums font-bold">{fmt(o.bank, { compact: true })}</span></div>
+          </div>
+          <div className="layer layer-mid">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px] font-semibold"><span>Held back for bills, goals, debts</span><span className="tabular-nums font-bold">{fmt(o.billsDue + o.goalsHold + o.debtsHold, { compact: true })}</span></div>
+          </div>
+          <div className="layer layer-front">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Safe to spend until payday</p>
+              <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${CHIP[o.status]}`}>{LABEL[o.status]}</span>
+            </div>
+            <p className="mt-1 text-5xl font-bold tabular-nums tracking-tight sm:text-6xl" data-testid="safe">{fmt(o.safeToSpend, { compact: true })}</p>
+            <p className="mt-3 inline-block rounded-full bg-[rgba(27,19,0,0.14)] px-3.5 py-1.5 text-sm font-bold">{o.safeToSpend < 0 ? "Nothing safe to spend yet" : `${whole(o.perDay)} a day for ${o.daysLeft} ${o.daysLeft === 1 ? "day" : "days"}`}</p>
+          </div>
         </div>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">until payday, {fmtDate(o.payday)}</p>
-        <dl className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-          <div><dt className="text-zinc-600 dark:text-zinc-400">Bank</dt><dd className="tabular-nums">{fmt(o.bank, { compact: true })}</dd></div>
-          <div><dt className="text-zinc-600 dark:text-zinc-400">Bills</dt><dd className="tabular-nums">−{fmt(o.billsDue, { compact: true })}</dd></div>
-          <div><dt className="text-zinc-600 dark:text-zinc-400">Goals</dt><dd className="tabular-nums">−{fmt(o.goalsHold, { compact: true })}</dd></div>
-          <div><dt className="text-zinc-600 dark:text-zinc-400">Debts</dt><dd className="tabular-nums">−{fmt(o.debtsHold, { compact: true })}</dd></div>
+      </section>
+
+      <Card title="How it adds up">
+        <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+          <div><dt className="text-zinc-600 dark:text-zinc-400">Bank</dt><dd className="text-base font-semibold tabular-nums">{fmt(o.bank, { compact: true })}</dd></div>
+          <div><dt className="text-zinc-600 dark:text-zinc-400">Bills</dt><dd className="text-base font-semibold tabular-nums">−{fmt(o.billsDue, { compact: true })}</dd></div>
+          <div><dt className="text-zinc-600 dark:text-zinc-400">Goals</dt><dd className="text-base font-semibold tabular-nums">−{fmt(o.goalsHold, { compact: true })}</dd></div>
+          <div><dt className="text-zinc-600 dark:text-zinc-400">Debts</dt><dd className="text-base font-semibold tabular-nums">−{fmt(o.debtsHold, { compact: true })}</dd></div>
         </dl>
+        <div className="mt-4">
+          <div className="mb-1.5 flex justify-between text-sm text-zinc-600 dark:text-zinc-400"><span>Payday in {o.daysLeft} {o.daysLeft === 1 ? "day" : "days"}</span><span>Day {Math.min(periodLen, elapsed + 1)} of {periodLen}</span></div>
+          <Bar pct={(elapsed / periodLen) * 100} label="Pay period progress" />
+        </div>
         {o.overdue > 0 && <p role="status" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 dark:bg-red-950 dark:text-red-200">{fmt(o.overdue, { compact: true })} of bills are overdue. Mark them paid below once you have paid them.</p>}
       </Card>
 
@@ -57,14 +77,14 @@ export default function Overview() {
       </Card>
 
       <Card title="Money in the bank">
-        <div className="h-44" role="img" aria-label={`Bank balance until payday. Lowest ${fmt(lowest.balance, { compact: true })} on ${fmtDate(lowest.date)}.`}>
+        <div className="chart h-44" role="img" aria-label={`Bank balance until payday. Lowest ${fmt(lowest.balance, { compact: true })} on ${fmtDate(lowest.date)}.`}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chart} margin={{ left: 0, right: 8, top: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} />
+              <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="d" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={30} />
               <YAxis hide domain={[(min: number) => Math.min(0, min), "dataMax"]} />
-              <Tooltip formatter={(v) => fmt(Number(v))} labelStyle={{ color: "#111" }} />
-              <Area type="stepAfter" dataKey="v" stroke="#059669" fill="#05966933" />
+              <Tooltip formatter={(v) => fmt(Number(v))} contentStyle={{ background: "var(--surface-b)", border: "1px solid var(--border)", borderRadius: 14, color: "var(--text)" }} labelStyle={{ color: "var(--text)" }} itemStyle={{ color: "var(--text)" }} />
+              <Area type="stepAfter" dataKey="v" stroke="var(--chart-line)" strokeWidth={2.5} fill="var(--chart-fill)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>

@@ -8,8 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
     "coverage": "vitest run --coverage --coverage.include='src/lib/**'",
     "oracle": "tsx scripts/gen-oracle-cases.ts > .oracle-cases.json && python3 -I scripts/oracle.py .oracle-cases.json",
     "mutate": "python3 -I scripts/mutate.py",
@@ -17,7 +17,8 @@
     "e2e": "node e2e/run.js",
     "a11y": "node e2e/a11y.js",
     "e2e:deep": "node e2e/deep.js",
-    "e2e:tz": "node e2e/tz.js"
+    "e2e:tz": "node e2e/tz.js",
+    "e2e:look": "node e2e/look.js"
   },
   "dependencies": {
     "next": "16.5.3",

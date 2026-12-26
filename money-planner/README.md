@@ -43,6 +43,16 @@ restore from a JSON backup. The sample data now has five months of history so Re
 
 Not built yet: accounts and sync, a PWA with reminders, goal images, CSV import.
 
+## The look
+
+"Floating layers": raised cards, sunken fields and a stack of three cards (bank, held back, safe to spend) as the
+Overview hero. It comes in a dark and a light theme; the first visit follows the system setting and the toggle in the
+header remembers the choice (`spendable_theme` in localStorage).
+
+All of it lives in `src/app/globals.css`: the colours and shadows are CSS variables per theme, and the Tailwind `zinc`
+greys are re-tinted there, so changing the look means editing that one file (plus `Nav.tsx` and the hero in
+`src/app/page.tsx` for structure). Chart colours follow the theme through the `.chart` rules there.
+
 ## Rules worth knowing
 
 - All engine math is integer minor units (cents/paise) of the home currency.
@@ -60,7 +70,7 @@ Not built yet: accounts and sync, a PWA with reminders, goal images, CSV import.
   `dateutil` (needs `python3` with `python-dateutil`).
 - `npm run e2e` (after `npm run build && npm start`): drives the real app in Chromium with mocked exchange rates
   (`LIVE=1` calls the real providers). `npm run a11y`: axe-core audit of every page, phone and desktop, light and dark.
-  `npm run e2e:deep`: hostile text, two tabs, 2,000 payments, a 320 px screen, 200% text, full storage, double clicks. `npm run e2e:tz`: "today" across 13 time zone and daylight-saving cases, checked against the time-zone database. All need Playwright.
+  `npm run e2e:deep`: hostile text, two tabs, 2,000 payments, a 320 px screen, 200% text, full storage, double clicks. `npm run e2e:tz`: "today" across 13 time zone and daylight-saving cases, checked against the time-zone database. `npm run e2e:look`: the theme toggle, the phone "More" menu, the hero stack, and that the floating nav never hides the end of a page. All need Playwright.
 - `npm run mutate`: breaks the code in deliberate ways (47 before Phase 2; the Phase 2 additions are listed in scripts/mutate.py), one at a time; every one must make the tests fail.
   Run it on a green suite only.
 - `npm run coverage`, `npm run live-rates` (calls the real rate providers; needs internet).

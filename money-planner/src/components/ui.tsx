@@ -18,7 +18,7 @@ export const TAP: Record<CurrencyCode, number> = { USD: 20, EUR: 20, INR: 1000 }
 
 export function Card({ title, children, action, className = "" }: { title?: string; children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800 ${className}`}>
+    <section className={`card ${className}`}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between">
           {title && <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">{title}</h2>}
@@ -36,9 +36,9 @@ export function Card({ title, children, action, className = "" }: { title?: stri
  * It is on by default for destructive buttons. Keyboard and screen-reader activation (detail 0) is never affected.
  */
 export function Btn({ children, variant = "solid", once, onClick, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "solid" | "ghost" | "danger"; once?: boolean }) {
-  const v = { solid: "bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200", ghost: "border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800", danger: "border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950" }[variant];
+  const v = { solid: "btn-solid", ghost: "btn-ghost", danger: "btn-danger" }[variant];
   const guard = once ?? variant === "danger";
-  return <button type="button" {...p} onClick={onClick && ((e) => { if (guard && e.detail > 1) return; onClick(e); })} className={`rounded-full px-4 py-1.5 text-sm font-medium disabled:opacity-40 ${v} ${p.className ?? ""}`}>{children}</button>;
+  return <button type="button" {...p} onClick={onClick && ((e) => { if (guard && e.detail > 1) return; onClick(e); })} className={`btn ${v} ${p.className ?? ""}`}>{children}</button>;
 }
 
 /** A labelled control. The label points at the control by id, so a <select>'s options never leak into its name. */
@@ -53,13 +53,13 @@ export function Field({ label, error, children }: { label: string; error?: strin
   );
 }
 
-export const inputCls = "w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";
+export const inputCls = "input";
 
 export function Bar({ pct, tone = "ok", label }: { pct: number; tone?: "ok" | "warn" | "bad"; label: string }) {
-  const c = { ok: "bg-emerald-600", warn: "bg-amber-500", bad: "bg-red-600" }[tone];
+  const c = { ok: "bar-ok", warn: "bar-warn", bad: "bar-bad" }[tone];
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" role="progressbar" aria-label={label} aria-valuenow={Math.min(100, Math.max(0, Math.round(pct)))} aria-valuemin={0} aria-valuemax={100}>
-      <div className={`h-full ${c}`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+    <div className="bar-track" role="progressbar" aria-label={label} aria-valuenow={Math.min(100, Math.max(0, Math.round(pct)))} aria-valuemin={0} aria-valuemax={100}>
+      <div className={`bar-fill ${c}`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
     </div>
   );
 }
@@ -77,7 +77,7 @@ export function Slider({ label, value, min = 0, max, step, onChange, text }: { l
         <label htmlFor={id} className="text-zinc-600 dark:text-zinc-400">{label}</label>
         <output htmlFor={id} className="font-medium tabular-nums">{text}</output>
       </div>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} aria-valuetext={text} onChange={(e) => onChange(Number(e.target.value))} className="h-6 w-full accent-emerald-700 dark:accent-emerald-400" />
+      <input id={id} type="range" min={min} max={max} step={step} value={value} aria-valuetext={text} onChange={(e) => onChange(Number(e.target.value))} className="h-6 w-full accent-amber-600 dark:accent-amber-400" />
     </div>
   );
 }
