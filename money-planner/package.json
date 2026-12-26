@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "coverage": "vitest run --coverage --coverage.include='src/lib/**'",
+    "oracle": "tsx scripts/gen-oracle-cases.ts > .oracle-cases.json && python3 -I scripts/oracle.py .oracle-cases.json",
+    "mutate": "python3 -I scripts/mutate.py",
+    "live-rates": "tsx scripts/live-rates.ts"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -21,9 +25,13 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "^4.14.1",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "fast-check": "^5.0.1",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

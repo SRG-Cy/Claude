@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { convert, convertMinor, formatMinor, money, type Rates } from "../src/lib/currency/money";
-import { fetchRates, getRates, makeTransaction, rebase, withManualRate, DAY_MS, type RateStore } from "../src/lib/currency/rates";
+import { convert, convertMinor, formatMinor, money, toMinor, type Rates } from "../src/lib/currency/money";
+import { fetchRates, getRates, makeTransaction, PROVIDERS, rebase, withManualRate, DAY_MS, type RateStore } from "../src/lib/currency/rates";
 
 const rates = (over: Partial<Rates["rates"]> = {}, fetchedAt = 0): Rates => ({
   base: "USD", asOf: "2026-12-24", fetchedAt, source: "test",
@@ -61,6 +61,12 @@ describe("rate fetching and cache", () => {
     const out = await getRates("USD", store, async () => { throw new Error("no network"); }, 1000 + DAY_MS - 1);
     expect(out.stale).toBe(false);
   });
+  it("a cache exactly one day old is refreshed", async () => {
+    const store = mem(rates({}, 1000));
+    const out = await getRates("USD", store, okJson(frank), 1000 + DAY_MS);
+    expect(store.v?.fetchedAt).toBe(1000 + DAY_MS);
+    expect(out.stale).toBe(false);
+  });
   it("refreshes an old cache", async () => {
     const store = mem(rates({}, 0));
     const out = await getRates("USD", store, okJson(frank), DAY_MS + 1);
@@ -82,5 +88,61 @@ describe("rate fetching and cache", () => {
     expect(convertMinor(100, "EUR", "INR", r)).toBe(9500);
     expect(r.source).toBe("test+manual");
     expect(rebase(rates(), "USD")).toEqual(rates());
+  });
+});
+
+describe("rounding (found by testing: refunds and half-cents)", () => {
+  const half = rates({ EUR: 0.5 });
+  it("rounds halves away from zero, so a refund exactly mirrors the purchase", () => {
+    expect(convertMinor(3, "USD", "EUR", half)).toBe(2); // 1.5 -> 2
+    expect(convertMinor(-3, "USD", "EUR", half)).toBe(-2); // -1.5 -> -2 (was -1)
+    expect(convertMinor(1, "USD", "EUR", half)).toBe(1);
+    expect(convertMinor(-1, "USD", "EUR", half)).toBe(-1); // was -0
+  });
+  it("never returns negative zero", () => {
+    expect(Object.is(convertMinor(-1, "USD", "EUR", rates({ EUR: 0.1 })), 0)).toBe(true);
+    expect(Object.is(toMinor(-0.001, "USD"), 0)).toBe(true);
+  });
+  it("typed half-cents round the way people expect, despite binary floats", () => {
+    expect(toMinor(1.005, "USD")).toBe(101); // was 100
+    expect(toMinor(0.285, "USD")).toBe(29); // was 28
+    expect(toMinor(4.35, "USD")).toBe(435);
+    expect(toMinor(-1.005, "USD")).toBe(-101);
+    expect(toMinor(8.345, "USD")).toBe(835);
+  });
+});
+
+describe("bad provider data is rejected, never cached", () => {
+  const body = (rates: unknown, extra = {}) => okJson({ date: "2026-12-24", result: "success", time_last_update_utc: "Thu, 24 Dec 2026 00:00:00 +0000", rates, ...extra });
+  const one = [PROVIDERS[0]]; // test each failure against a single provider
+  const cases: [string, () => Promise<{ ok: boolean; json(): Promise<unknown> }>][] = [
+    ["fetch throws", async () => { throw new Error("offline"); }],
+    ["HTTP 500", async () => ({ ok: false, json: async () => ({}) })],
+    ["body is not JSON", async () => ({ ok: true, json: async () => { throw new SyntaxError("bad json"); } })],
+    ["body is null", okJson(null)],
+    ["no rates key", okJson({ date: "x" })],
+    ["rates are strings", body({ EUR: "0.85", INR: "85" })],
+    ["rate is NaN", body({ EUR: NaN, INR: 85 })],
+    ["rate is Infinity", body({ EUR: 0.85, INR: Infinity })],
+    ["rate is zero", body({ EUR: 0, INR: 85 })],
+    ["rate is negative", body({ EUR: 0.85, INR: -85 })],
+    ["one currency missing", body({ EUR: 0.85 })],
+  ];
+  for (const [name, f] of cases)
+    it(name, async () => { await expect(fetchRates("USD", f, 0, one)).rejects.toThrow(); });
+
+  it("er-api reporting an error result is rejected", async () => {
+    await expect(fetchRates("USD", okJson({ result: "error", rates: {} }), 0, [PROVIDERS[1]])).rejects.toThrow();
+  });
+  it("both providers failing rejects, and a bad response never overwrites a good cache", async () => {
+    const good = rates({}, 0);
+    const store: RateStore & { v: Rates | null } = { v: good, get() { return this.v; }, set(x) { this.v = x; } };
+    const out = await getRates("USD", store, okJson({ rates: { EUR: NaN } }), 3 * DAY_MS);
+    expect(out.stale).toBe(true);
+    expect(store.v).toBe(good);
+  });
+  it("a rate that fetches fine but is wildly off is still accepted (no plausibility check): documented gap", async () => {
+    const r = await fetchRates("USD", body({ EUR: 0.85, INR: 8500 }), 0, one);
+    expect(r.rates.INR).toBe(8500);
   });
 });

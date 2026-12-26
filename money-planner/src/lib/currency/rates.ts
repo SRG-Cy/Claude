@@ -50,7 +50,7 @@ export async function fetchRates(
       for (const c of CURRENCY_CODES) {
         if (c === base) continue;
         const v = rates[c];
-        if (!(typeof v === "number" && v > 0)) throw new Error(`${p.name} missing ${c}`);
+        if (!(typeof v === "number" && Number.isFinite(v) && v > 0)) throw new Error(`${p.name} missing ${c}`);
         full[c] = v;
       }
       return { base, asOf, fetchedAt: now, rates: full, source: p.name };

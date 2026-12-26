@@ -21,6 +21,25 @@ bills due before payday, goal contributions and debt payments.
 - Rates come from Frankfurter, falling back to open.er-api.com. Google Finance has no public API.
   The providers are written from their public docs and have not been called live yet.
 
+## How it is tested
+
+- `npm test`: 72 tests. Example-based, plus property-based (fast-check) tests that throw hundreds of random
+  schedules, amounts and rates at the engine and check rules that must always hold.
+- `npm run oracle`: cross-checks 4,000 random payday / pay-period / recurring-bill cases against Python's
+  `dateutil` (needs `python3` with `python-dateutil`).
+- `npm run mutate`: breaks the code in 20 deliberate ways, one at a time; every one must make the tests fail.
+  Run it on a green suite only.
+- `npm run coverage`, `npm run live-rates` (calls the real rate providers; needs internet).
+
+## Known gaps (decide in Phase 1)
+
+- An unpaid bill whose date has already passed is ignored by safe-to-spend. Probably it should still count.
+- Inputs are not validated: "2026-02-31" silently becomes March 3, a NaN balance gives a NaN result, and a
+  negative APR gives negative interest. Forms must validate before data reaches the engine.
+- `debtPayoff` assumes 12 periods a year unless the caller passes `periodsPerYear(frequency)`.
+- No plausibility check on fetched rates (a provider returning INR 8500 per USD would be accepted).
+- No weekend/holiday shift for paydays.
+
 ## Commands
 
 ```

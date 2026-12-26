@@ -40,7 +40,10 @@ export function paydaysAfter(s: PaySchedule, after: ISODate, count: number): ISO
   const out: ISODate[] = [];
   if (s.frequency === "monthly") {
     const anchorDay = parseISO(s.anchor).getUTCDate();
-    let k = Math.floor(daysBetween(s.anchor, after) / 31) - 1; // start near, then walk
+    // Start a little early, then walk forward. Months are 28-31 days, so divide by 31 when the anchor
+    // is in the past (never overshoot) and by 28 when it is in the future (never undershoot).
+    const days = daysBetween(s.anchor, after);
+    let k = Math.floor(days / (days < 0 ? 28 : 31)) - 2;
     while (out.length < count) {
       const d = addMonthsClamped(s.anchor, k, anchorDay);
       if (d > after) out.push(d);
@@ -69,4 +72,10 @@ export function periodStart(s: PaySchedule, today: ISODate): ISODate {
   const next = nextPayday(s, today);
   if (s.frequency === "monthly") return addMonthsClamped(next, -1, parseISO(s.anchor).getUTCDate());
   return addDays(next, -STEP[s.frequency]);
+}
+
+/** Today's calendar date in the DEVICE's timezone (not UTC). `toISOString()` is wrong for part of the day. */
+export function localISODate(now: Date = new Date()): ISODate {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }

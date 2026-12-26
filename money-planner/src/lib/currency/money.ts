@@ -17,8 +17,14 @@ export interface Rates {
   source: string;
 }
 
+/** Round half away from zero, after clearing binary float noise (1.005 * 100 is 100.49999999999999). Never -0. */
+export function roundHalfAway(x: number): number {
+  const r = Math.sign(x) * Math.round(Number(Math.abs(x).toPrecision(14)));
+  return r === 0 ? 0 : r;
+}
+
 export function toMinor(major: number, c: CurrencyCode): number {
-  return Math.round(major * 10 ** CURRENCIES[c].decimals);
+  return roundHalfAway(major * 10 ** CURRENCIES[c].decimals);
 }
 
 export function toMajor(minor: number, c: CurrencyCode): number {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addMonthsClamped, nextPayday, paydaysAfter, periodStart } from "../src/lib/engine/dates";
-import { billsBetween, budgetUsage, debtPayoff, goalPaydays, goalReadyDate, overview, projectBalance } from "../src/lib/engine/planner";
+import { billOccurrences, billsBetween, budgetUsage, debtPayoff, goalPaydays, goalReadyDate, overview, periodsPerYear, projectBalance } from "../src/lib/engine/planner";
 import { SAMPLE_TODAY, sampleState } from "../src/lib/seed/sample";
 
 describe("dates", () => {
@@ -116,5 +116,41 @@ describe("goals and debts", () => {
     expect(card.paydays).toBeGreaterThan(Math.ceil(124000 / 9000));
     expect(card.interest).toBeGreaterThan(0);
     expect(debtPayoff({ ...s.debts[0], perPayday: 100 }).paydays).toBeNull();
+  });
+});
+
+describe("boundaries (found by mutation testing)", () => {
+  const tx = (id: string, date: string) => ({ id, date, name: id, category: "Food", amount: { minor: 100, currency: "USD" as const }, homeMinor: 100 });
+  it("budget windows include both the first and last day, and exclude the days outside", () => {
+    const s = sampleState();
+    s.transactions = [tx("before", "2026-12-06"), tx("first", "2026-12-07"), tx("last", "2026-12-24"), tx("after", "2026-12-25")];
+    const { used } = budgetUsage(s, "2026-12-07", "2026-12-24");
+    expect(used).toBe(200); // first + last only
+  });
+  it("a one-off bill counts on the first and last day of the window, not outside it", () => {
+    const b = (d: string) => ({ id: "x", name: "x", amount: 1, dueDate: d, recurring: false, paidOn: [] });
+    const w = (d: string) => billOccurrences(b(d), "2026-12-24", "2027-01-06").length;
+    expect([w("2026-12-23"), w("2026-12-24"), w("2027-01-06"), w("2027-01-07")]).toEqual([0, 1, 1, 0]);
+  });
+  it("a recurring bill due today is included in today's overview", () => {
+    const s = sampleState();
+    s.bills = [{ id: "x", name: "Today", amount: 5000, dueDate: SAMPLE_TODAY, recurring: true, paidOn: [] }];
+    expect(overview(s, SAMPLE_TODAY).billsDue).toBe(5000);
+  });
+  it("a payment exactly equal to the monthly interest never pays the debt off, and reports no interest", () => {
+    // $1,200 at 12% APR = $12/month interest on... 1200_00 * 0.01 = 12_00 minor
+    expect(debtPayoff({ id: "d", name: "d", balance: 120000, apr: 12, perPayday: 1200 })).toEqual({ paydays: null, interest: 0 });
+    expect(debtPayoff({ id: "d", name: "d", balance: 120000, apr: 12, perPayday: 1201 }).paydays).not.toBeNull();
+  });
+  it("debt interest follows the pay frequency when the caller passes it", () => {
+    const d = { id: "d", name: "d", balance: 100000, apr: 20, perPayday: 5000 };
+    expect(periodsPerYear("monthly")).toBe(12);
+    expect(periodsPerYear("biweekly")).toBe(26);
+    expect(periodsPerYear("weekly")).toBe(52);
+    const monthly = debtPayoff(d, 12);
+    const weekly = debtPayoff(d, 52);
+    // same amount per payday, but weekly periods accrue a quarter as much interest each
+    expect(weekly.paydays!).toBeLessThan(monthly.paydays!);
+    expect(weekly.interest).toBeLessThan(monthly.interest);
   });
 });
