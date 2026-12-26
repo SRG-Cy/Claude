@@ -157,3 +157,26 @@ describe("restoring a backup", () => {
     fc.assert(fc.property(fc.jsonValue(), (v) => { const r = parseBackup(JSON.stringify(v)); return r.ok === false || typeof r.value === "object"; }), { numRuns: 2000 });
   });
 });
+
+import { CSV_BOM, spendingCsv } from "../src/lib/engine/csv";
+import { toMajor } from "../src/lib/currency/money";
+describe("gaps found by mutation testing: backup size and the spending CSV", () => {
+  it("a huge file is refused for its size even when its contents would be valid", () => {
+    const big = JSON.stringify({ state: sampleState("2026-12-24"), pad: "x".repeat(5_000_000) });
+    const r = parseBackup(big);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/too big/);
+  });
+  it("the spending CSV starts with a byte-order mark, has a header, one row per payment, and amounts in major units", () => {
+    const s = { ...sampleState("2026-12-24"), transactions: [
+      { id: "1", date: "2026-12-24", name: "Coffee", category: "Food", amount: { minor: 450, currency: "USD" as const }, homeMinor: 450 },
+      { id: "2", date: "2026-12-23", name: "=cmd|' /C calc'!A0", category: "Fun", amount: { minor: 1200, currency: "EUR" as const }, homeMinor: 1333 },
+    ] };
+    const text = spendingCsv(s, toMajor);
+    expect(text.startsWith(CSV_BOM + '"Date","What","Budget","Amount","Currency"')).toBe(true);
+    const lines = text.slice(1).split("\n");
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toBe('"2026-12-24","Coffee","Food",4.5,"USD"');
+    expect(lines[2]).toBe(`"2026-12-23","'=cmd|' /C calc'!A0","Fun",12,"EUR"`);
+  });
+});

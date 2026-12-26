@@ -1,4 +1,7 @@
 import subprocess, shutil, os, sys
+sys.stdout.reconfigure(line_buffering=True)  # show progress as it happens, not only at the end
+# usage: mutate.py [name-fragment ...]   (no arguments = every mutant)
+ONLY=sys.argv[1:]
 import os
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 M=[
@@ -91,6 +94,7 @@ shutil.copytree(root+'/src',root+'/.src_backup',dirs_exist_ok=True)
 survived=[]
 try:
   for key,name,old,new in M:
+    if ONLY and not any(o in name for o in ONLY): continue
     f=os.path.join(root,path[key]); src=open(f).read()
     if src.count(old)!=1: print('SKIP (pattern count %d): %s'%(src.count(old),name)); continue
     open(f,'w').write(src.replace(old,new))

@@ -210,4 +210,27 @@ describe("net worth", () => {
   });
 });
 
+describe("gaps found by mutation testing", () => {
+  const mkTx = (id: string, date: string) => ({ id, date, name: id, category: "Food", amount: { minor: 500, currency: "USD" as const }, homeMinor: 500 });
+  it("a negative 'extra' counts as zero, never as paying less", () => {
+    expect(debtWhatIf(debt(), -5000, 12)).toEqual(debtWhatIf(debt(), 0, 12));
+    const g = { id: "g", name: "g", target: 100000, saved: 0, perPayday: 10000 };
+    expect(goalWhatIf(g, -5000)).toEqual(goalWhatIf(g, 0));
+  });
+  it("the report does not count a payday that has not happened yet", () => {
+    // today is the 10th, payday is the 15th of the same month
+    const s: PlannerState = { ...demoState("2026-12-10"), startedOn: "2026-10-01", pay: { anchor: "2026-10-15", frequency: "monthly", income: 100000 }, transactions: [], bills: [] };
+    expect(monthlyReport(s, "2026-12-10").map((m) => m.income)).toEqual([100000, 100000, 0]);
+    expect(monthlyReport(s, "2026-12-14").at(-1)!.income).toBe(0);
+    expect(monthlyReport(s, "2026-12-15").at(-1)!.income).toBe(100000); // the day it arrives, it counts
+  });
+  it("tracking starts at the EARLIEST record, whether it is a payment or a paid bill", () => {
+    const s: PlannerState = { ...demoState("2026-12-24"), startedOn: undefined, transactions: [mkTx("a", "2026-11-20"), mkTx("b", "2026-09-05"), mkTx("c", "2026-10-01")], bills: [] };
+    expect(trackingStart(s)).toBe("2026-09-05");
+    const withBill = { ...s, bills: [{ id: "x", name: "Rent", amount: 100, dueDate: "2026-08-01", recurring: false, paidOn: ["2026-08-02"] }] };
+    expect(trackingStart(withBill)).toBe("2026-08-02");
+    expect(trackingStart({ ...s, transactions: [], bills: [] })).toBe(s.lastRollover);
+  });
+});
+
 void addDays;
