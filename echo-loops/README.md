@@ -14,8 +14,9 @@ python3 -m http.server 8000      # or: npx serve .
 # open http://localhost:8000
 ```
 
-Add `?q=low` for a lighter build (no motion blur, no MSAA, fewer instances), `?level=3` to jump to a platform,
-`?blur=0` to start with motion blur off.
+Quality: the default (`auto`) caps resolution at 1.25x and steps quality down by itself if the frame rate drops.
+`?q=low` is the lightest (1x, no motion blur, fewer instances), `?q=high` adds 4x MSAA, 1.75x resolution and an area light on every
+fixture. `?level=3` jumps to a platform, `?blur=0` starts with motion blur off, `?perf` logs load timings to the console.
 
 ## Controls
 

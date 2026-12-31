@@ -13,7 +13,13 @@ import { EXPOSURE, ExposureShader, MotionBlurPass, Particles, applySSS, lumensTo
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const LOW = params.get('q') === 'low';
+const QUALITY = params.get('q') || 'auto';      // low | auto | high
+const LOW = QUALITY === 'low', HIGH = QUALITY === 'high';
+const T0 = performance.now();
+const mark = (label) => { if (params.has('perf')) console.log('[perf]', label, Math.round(performance.now() - T0), 'ms'); };
+const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));   // let the browser draw between heavy steps
+const setLoad = (t) => { $('btnStart').textContent = t; };
+let startLabel = 'ENTER STATION';
 const TICK = 60;                 // echo sample rate
 const EYE = 1.65, RADIUS = 0.32;
 const WALK = 3.7, RUN = 6.2;
@@ -36,7 +42,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;                 // exposure is applied by our own pass (EV100), before bloom
-let pixelRatio = Math.min(window.devicePixelRatio || 1, LOW ? 1 : 1.75);
+let pixelRatio = Math.min(window.devicePixelRatio || 1, LOW ? 1 : HIGH ? 1.75 : 1.25);
 renderer.setPixelRatio(pixelRatio);
 RectAreaLightUniformsLib.init();
 
@@ -72,7 +78,7 @@ const FinalShader = {
       gl_FragColor = vec4(col, 1.0);
     }`,
 };
-const composerRT = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: LOW ? 0 : 4, depthTexture: new THREE.DepthTexture(512, 512) });
+const composerRT = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: HIGH ? 4 : 0, depthTexture: new THREE.DepthTexture(512, 512) });
 const composer = new EffectComposer(renderer, composerRT);
 composer.addPass(new RenderPass(scene, camera));
 const motionBlur = new MotionBlurPass(camera);
@@ -84,7 +90,8 @@ composer.addPass(bloom);
 const finalPass = new ShaderPass(FinalShader);
 composer.addPass(finalPass);
 composer.addPass(new OutputPass());
-if (LOW || params.get('blur') === '0') motionBlur.enabled = false;
+let mbUser = !(LOW || params.get('blur') === '0');       // the player's motion-blur switch (key B)
+renderer.shadowMap.autoUpdate = false;                    // the station is static: shadow maps are rendered once per level
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
@@ -97,11 +104,11 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+setLoad('GENERATING TEXTURES…'); await paint(); mark('renderer ready');
 
 // ───────────────────────────── 3. PBR materials ─────────────────────────────
 const tile = TX.makeTile();
 const conc = TX.makeConcrete({ base: 124, seed: 3 });
-const concDark = TX.makeConcrete({ base: 92, seed: 9, joints: false });
 const gravelTex = TX.makeGravel();
 const mound = TX.makeMound();
 const puddleAlpha = TX.makePuddleAlpha();
@@ -120,7 +127,7 @@ const M = {
   wall: new THREE.MeshStandardMaterial({ map: conc.map, normalMap: conc.normal, roughnessMap: conc.rough, color: 0x7b8884, roughness: 0.95 }),
   plaster: new THREE.MeshStandardMaterial({ map: conc.map, normalMap: conc.normal, color: 0xffffff, roughness: 0.92, alphaMap: puddleAlpha, alphaTest: 0.5,
     displacementMap: conc.height, displacementScale: 0.1, displacementBias: -0.015, side: THREE.DoubleSide }),
-  ceil: new THREE.MeshStandardMaterial({ map: concDark.map, normalMap: concDark.normal, color: 0x8c9894, roughness: 0.95 }),
+  ceil: new THREE.MeshStandardMaterial({ map: conc.map, normalMap: conc.normal, color: 0x6e7a77, roughness: 0.95 }),
   gravel: new THREE.MeshStandardMaterial({ map: gravelTex.map, normalMap: gravelTex.normal, roughness: 0.95, color: 0xffffff,
     displacementMap: gravelTex.height, displacementScale: 0.2, displacementBias: -0.1 }),
   gravelBase: new THREE.MeshStandardMaterial({ color: 0x1a1a18, roughness: 1 }),
@@ -146,6 +153,8 @@ const M = {
     { color: 0x7dff8a, power: 2.2, distortion: 0.5, scale: 5, glow: nits(0.1), rim: 1.4 }),
 };
 
+mark('textures + materials'); setLoad('BUILDING STATION…'); await paint();
+
 // ───────────────────────────── level state ─────────────────────────────
 const levelGroup = new THREE.Group(); scene.add(levelGroup);
 const ghostGroup = new THREE.Group(); scene.add(ghostGroup);
@@ -165,9 +174,9 @@ const keys = Object.create(null);
 const ai = { on: false, x: 0, z: 0 };
 
 // ───────────────────────────── 6. particles ─────────────────────────────
-const sparks = new Particles(700, { additive: true, gravity: 7, drag: 0.5 });
-const trails = new Particles(1400, { additive: true, gravity: -0.1, drag: 2.2 });
-const steam = new Particles(420, { additive: false, gravity: -0.12, drag: 0.7 });
+const sparks = new Particles(450, { additive: true, gravity: 7, drag: 0.5 });
+const trails = new Particles(800, { additive: true, gravity: -0.1, drag: 2.2 });
+const steam = new Particles(320, { additive: false, gravity: -0.12, drag: 0.7 });
 const drops = new Particles(48, { additive: false, gravity: 9.8, drag: 0 });
 for (const ps of [sparks, trails, steam, drops]) scene.add(ps.points);
 steam.points.renderOrder = 2;
@@ -376,25 +385,34 @@ function buildLevel(idx) {
     c.setRGB(rand(0.6, 1), rand(0.8, 1.2), rand(0.6, 1));
   });
 
-  // 5. physical lighting: tube fixtures are RectAreaLights in nits, every second one also casts a shadow
-  const spacing = len > 45 ? 7 : 6;
-  let n = 0;
-  const tubeLm = 3600, tubeW = 2.3, tubeH = 0.22, tubeNits = rectNits(tubeLm, tubeW, tubeH);
+  // 5. physical lighting: every fixture is a real photometric source. A few are RectAreaLights (nits),
+  // a few cast static shadows, the rest are spot lights in candela. Luminous intensity along the axis of a
+  // Lambertian panel is L * A, so a spot with that candela is the cheap equivalent of the area light.
+  const spacing = len > 45 ? 8 : 7;
+  let n = 0, rects = 0, shadowSpots = 0;
+  const tubeLm = 3600, tubeW = 2.3, tubeH = 0.22, tubeNits = rectNits(tubeLm, tubeW, tubeH), tubeCd = tubeNits * tubeW * tubeH;
   for (let z = L.zMax - 2.5; z > L.zMin + 1.5; z -= spacing, n++) {
     for (const fx of [-1.3, -3.9]) {
       const fixture = new THREE.Mesh(new THREE.BoxGeometry(tubeW, 0.07, tubeH), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xeefff6, emissiveIntensity: nits(4) }));
       add(fixture, fx, CH - 0.05, z);
       if (n === 1 && fx === -1.3) flicker.push({ mesh: fixture, light: null, base: nits(4), lightBase: tubeNits });
     }
-    const rect = new THREE.RectAreaLight(0xeaffee, tubeNits, tubeW, tubeH);
-    rect.position.set(-1.3, CH - 0.1, z); rect.rotation.x = -Math.PI / 2; levelGroup.add(rect);
-    if (n === 1) flicker[0].light = rect;
-    if (n % 2 === 0) {
-      const spot = new THREE.SpotLight(0xdff2ea, spotCandela(800, 1.5), 22, 0.75, 1, 2);
-      spot.position.set(-1.3, CH - 0.2, z); spot.target.position.set(-1.3, 0, z - 0.2); levelGroup.add(spot.target);
-      spot.castShadow = n < 8; spot.shadow.mapSize.set(LOW ? 512 : 1024, LOW ? 512 : 1024); spot.shadow.bias = -0.0004; spot.shadow.normalBias = 0.03;
-      levelGroup.add(spot);
+    const casts = n % 3 === 0 && shadowSpots < (LOW ? 1 : 2);
+    const asRect = !casts && (HIGH || (n % 3 === 1 && rects < 2));
+    let light;
+    if (asRect) {
+      light = new THREE.RectAreaLight(0xeaffee, tubeNits, tubeW, tubeH);
+      light.position.set(-1.3, CH - 0.1, z); light.rotation.x = -Math.PI / 2; rects++;
+    } else {
+      light = new THREE.SpotLight(0xeaffee, tubeCd, 26, casts ? 1.15 : 1.45, 1, 2);
+      light.position.set(-1.3, CH - 0.12, z); light.target.position.set(-1.3, 0, z - 0.01); levelGroup.add(light.target);
+      if (casts) {
+        shadowSpots++; light.castShadow = true; light.shadow.mapSize.set(LOW ? 512 : 1024, LOW ? 512 : 1024);
+        light.shadow.bias = -0.0004; light.shadow.normalBias = 0.03;
+      }
     }
+    levelGroup.add(light);
+    if (n === 1) { flicker[0].light = light; flicker[0].lightBase = asRect ? tubeNits : tubeCd; }
     add(TX.box(0.4, 0.3, 0.3, M.dark, 1), -5.2, CH - 0.15, z + 1);
   }
   levelGroup.add(new THREE.HemisphereLight(0x4a6a66, 0x15181a, 5));          // lux of bounce light
@@ -426,6 +444,7 @@ function captureProbe() {
   const { edge: PX } = HALL;
   const cz = (L.zMax + L.zMin) / 2;
   scene.environment = null;
+  renderer.shadowMap.needsUpdate = true;                 // shadows are static: render them once per level
   ghostGroup.visible = false;
   probeCam.position.set(-1.3, 1.6, cz + 4);
   probeCam.update(renderer, scene);
@@ -709,6 +728,7 @@ function update(dt) {
     g.open += Math.sign(g.target - g.open) * Math.min(Math.abs(g.target - g.open), dt * 1.25);
     g.grp.position.y = g.open * 3.7;
     const moving = g.open > 0.02 && g.open < 0.98;
+    if (moving) renderer.shadowMap.needsUpdate = true;     // the shutter itself casts a shadow
     g.strobe.intensity = moving ? lumensToCandela(1500) * (0.5 + 0.5 * Math.sin(T * 26)) : 0;
     drawGateDisplay(g, states);
   }
@@ -817,7 +837,7 @@ function startLevel(idx, reuse = false) {
   closeLog();
   resetLoop(false);
   $('hStation').textContent = L.name; $('hTitle').textContent = L.title;
-  $('hint').textContent = L.hint + (document.pointerLockElement ? '' : '  (Mouse not captured? Hold the left button and drag to look.)'); $('hint').style.opacity = 1; G.hintT = 14;
+  $('hint').textContent = L.hint; $('hint').style.opacity = 1; G.hintT = 14;
   $('caption').style.opacity = 0;
   rebuildPips();
   try { localStorage.setItem('echoloops.level', String(idx)); } catch (e) {}
@@ -876,7 +896,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ' && !e.repeat) restartLevel();
   if (e.code === 'KeyM' && !e.repeat) { sfx.muted = !sfx.muted; toast(sfx.muted ? 'MUTED' : 'SOUND ON'); }
   if (e.code === 'KeyV' && !e.repeat) { G.voice = !G.voice; if (!G.voice && 'speechSynthesis' in window) speechSynthesis.cancel(); toast(G.voice ? 'ANNOUNCER VOICE ON' : 'ANNOUNCER VOICE OFF'); }
-  if (e.code === 'KeyB' && !e.repeat) { motionBlur.enabled = !motionBlur.enabled; toast(motionBlur.enabled ? 'MOTION BLUR ON' : 'MOTION BLUR OFF'); }
+  if (e.code === 'KeyB' && !e.repeat) { mbUser = !mbUser; toast(mbUser ? 'MOTION BLUR ON' : 'MOTION BLUR OFF'); }
   if (e.code === 'KeyE' && !e.repeat) { if (panelT > 0) closeLog(); else if (nearLog) openLog(nearLog); }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
 });
@@ -891,6 +911,7 @@ document.addEventListener('mousemove', (e) => {
 function lockPointer() {
   try { const r = canvas.requestPointerLock?.(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
 }
+document.addEventListener('pointerlockerror', () => { if (G.mode === 'play') toast('MOUSE NOT CAPTURED — HOLD LEFT BUTTON AND DRAG TO LOOK'); });
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === canvas) { $('pauseCard').classList.remove('on'); }
   else if (G.mode === 'play') { G.mode = 'paused'; $('pauseCard').classList.add('on'); }
@@ -931,13 +952,28 @@ function savedLevel() {
 }
 try {
   const s = parseInt(localStorage.getItem('echoloops.level'), 10);
-  if (s > 0) { $('btnStart').textContent = `CONTINUE · PLATFORM ${s + 1}`; $('btnNew').style.display = 'inline-block'; }
+  if (s > 0) { startLabel = `CONTINUE · PLATFORM ${s + 1}`; $('btnNew').style.display = 'inline-block'; }
 } catch (e) {}
 
 // ───────────────────────────── frame loop ─────────────────────────────
 let lastNow = performance.now();
-let frameAvg = 16, slowFor = 0;
+let frameAvg = 16, slowFor = 0, prevYaw = 0, prevPitch = 0;
 buildLevel(savedLevel());                                   // backdrop for the menu
+mark('level built');
+setLoad('COMPILING SHADERS…'); await paint();
+const warmGhost = makeGhostMesh(0x19d3c5); ghostGroup.add(warmGhost);   // so the translucent echo material is compiled up front too
+try { await renderer.compileAsync(scene, camera); } catch (e) {}
+ghostGroup.remove(warmGhost);   // compile in parallel instead of stalling the first frames
+mark('shaders compiled');
+
+/** step quality down when the GPU can't keep up: resolution first, then blur, then bloom */
+function degrade() {
+  slowFor = 0; frameAvg = 16;
+  if (pixelRatio > 0.75) { pixelRatio = Math.max(0.75, pixelRatio - 0.25); resize(); }
+  else if (mbUser) { mbUser = false; toast('MOTION BLUR OFF (PERFORMANCE)'); }
+  else if (bloom.enabled) bloom.enabled = false;
+  mark('degrade → pr ' + pixelRatio + ' blur ' + mbUser + ' bloom ' + bloom.enabled);
+}
 
 function frame() {
   requestAnimationFrame(frame);
@@ -963,6 +999,9 @@ function frame() {
   // 7. motion blur: constant 1/60s shutter whatever the frame rate; rewind adds a zoom/twist smear
   motionBlur.strength = Math.min(2.2, (1 / 60) / Math.max(dt, 0.004)) * 0.8;
   motionBlur.rewind = G.resetFx * G.resetFx * 0.55;
+  const camMoved = Math.abs(player.yaw - prevYaw) + Math.abs(player.pitch - prevPitch) > 0.0006 || Math.hypot(player.vx, player.vz) > 0.3 || G.resetFx > 0.01;
+  prevYaw = player.yaw; prevPitch = player.pitch;
+  motionBlur.enabled = mbUser && camMoved && G.mode !== 'menu';     // skip the full-screen pass when nothing is moving
   motionBlur.updateMatrices();
 
   if (G.mode === 'play') {
@@ -977,9 +1016,11 @@ function frame() {
 
   // adaptive resolution: back off if the GPU can't keep up
   frameAvg += (dt * 1000 - frameAvg) * 0.05;
-  if (frameAvg > 30 && pixelRatio > 0.75) { slowFor += dt; if (slowFor > 2) { pixelRatio = Math.max(0.75, pixelRatio - 0.25); resize(); slowFor = 0; frameAvg = 16; } } else slowFor = 0;
+  if (nowMs - T0 > 5000 && frameAvg > 26) { slowFor += dt; if (slowFor > 1.2) degrade(); } else slowFor = 0;
 }
 frame();
+$('btnStart').textContent = startLabel; $('btnStart').disabled = false;
+mark('ready');
 
 // test / debug hook
 window.__echo = {

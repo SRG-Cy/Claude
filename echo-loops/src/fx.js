@@ -5,7 +5,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // ───────────────────────────── 5. physical light units ─────────────────────────────
 // Everything in the scene is authored in real photometric units (candela, nits, lux) and a
 // camera-style exposure (EV100) maps it to the display, exactly like a real camera would.
-export const EV100 = 5.1;
+export const EV100 = 4.8;
 export const EXPOSURE = 1 / (1.2 * Math.pow(2, EV100));          // saturation-based exposure
 export const nits = (displayValue) => displayValue / EXPOSURE;   // "this bright on screen" → luminance
 export const lumensToCandela = (lm) => lm / (4 * Math.PI);        // isotropic point source
@@ -127,7 +127,7 @@ export class MotionBlurPass extends Pass {
   constructor(camera) {
     super();
     this.camera = camera; this.strength = 1; this.rewind = 0;
-    this.vp = new THREE.Matrix4(); this.prevVp = new THREE.Matrix4(); this.inv = new THREE.Matrix4();
+    this.vp = new THREE.Matrix4(); this.prevVp = new THREE.Matrix4(); this.last = new THREE.Matrix4(); this.inv = new THREE.Matrix4();
     this.hasPrev = false; this.teleported = true;
     this.material = new THREE.ShaderMaterial({
       uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, invVP: { value: this.inv }, prevVP: { value: this.prevVp }, strength: { value: 1 }, rewind: { value: 0 } },
@@ -144,7 +144,7 @@ export class MotionBlurPass extends Pass {
           vel += rewind * (c * 0.45 + vec2(-c.y, c.x) * 0.22);                // zoom + twist on rewind
           float l = length(vel); float maxL = 0.06 + rewind * 0.18;
           if (l > maxL) vel *= maxL / l;
-          vec3 acc = vec3(0.0); const int N = 14;
+          vec3 acc = vec3(0.0); const int N = 10;
           for (int i = 0; i < N; i++) {
             float t = float(i) / float(N - 1) - 0.5;
             acc += texture2D(tDiffuse, clamp(vUv + vel * t, 0.001, 0.999)).rgb;
@@ -155,14 +155,15 @@ export class MotionBlurPass extends Pass {
     this.fsQuad = new FullScreenQuad(this.material);
   }
 
-  /** call once per frame after the camera pose is final, before composer.render() */
+  /** call once per frame after the camera pose is final, before composer.render() (even when the pass is skipped) */
   updateMatrices() {
     this.camera.updateMatrixWorld();
     this.vp.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
     if (!this.hasPrev || this.teleported) this.prevVp.copy(this.vp); // no streak across a teleport
+    else this.prevVp.copy(this.last);
+    this.last.copy(this.vp);
     this.inv.copy(this.vp).invert();
     this.material.uniforms.prevVP.value = this.prevVp;
-    this.pending = this.vp.clone();
     this.hasPrev = true; this.teleported = false;
   }
 
@@ -172,7 +173,6 @@ export class MotionBlurPass extends Pass {
     u.strength.value = this.strength; u.rewind.value = this.rewind;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.fsQuad.render(renderer);
-    if (this.pending) this.prevVp.copy(this.pending);
   }
 
   dispose() { this.material.dispose(); this.fsQuad.dispose(); }

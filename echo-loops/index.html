@@ -61,6 +61,7 @@
   .grid b { color:var(--ghost); letter-spacing:.12em; font-weight:700; }
   button { pointer-events:auto; cursor:pointer; font:700 16px/1 inherit; letter-spacing:.24em; color:#021210; background:var(--ghost);
     border:0; padding:15px 28px; margin:6px; border-radius:2px; transition:transform .1s, box-shadow .2s; box-shadow:0 0 0 rgba(25,211,197,0); }
+  button:disabled { opacity:.55; cursor:progress; box-shadow:none; transform:none; }
   button:hover { transform:translateY(-1px); box-shadow:0 0 24px rgba(25,211,197,.55); }
   button.ghosty { background:transparent; color:var(--ghost); border:1px solid var(--ghost); }
   .row { font-size:26px; letter-spacing:.2em; margin:14px 0; }
@@ -97,7 +98,7 @@
       <b>Q</b><span>restart the level</span>
       <b>E</b><span>read maintenance logs</span>
     </div>
-    <button id="btnStart">ENTER STATION</button>
+    <button id="btnStart" disabled>LOADING…</button>
     <button id="btnNew" class="ghosty" style="display:none">START OVER</button>
     <p style="font-size:12px;opacity:.55;margin-top:22px">Headphones recommended · click to capture mouse · Esc to pause</p>
   </div>

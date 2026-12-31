@@ -52,16 +52,20 @@ function blotches(ctx, S, count, rmin, rmax, amax, rand, dark = true, light = tr
 /** Sobel height → tangent-space normal map (wraps at the edges so it tiles). */
 export function normalFromHeight(src, strength = 2) {
   const w = src.width, h = src.height;
-  const sx = src.getContext('2d').getImageData(0, 0, w, h).data;
+  const sd = src.getContext('2d').getImageData(0, 0, w, h).data;
+  const hm = new Float32Array(w * h);
+  for (let i = 0; i < hm.length; i++) hm[i] = sd[i * 4] / 255;
   const out = mk(w, h), ctx = out.getContext('2d'), img = ctx.createImageData(w, h), d = img.data;
-  const H = (x, y) => sx[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const dx = (H(x + 1, y - 1) + 2 * H(x + 1, y) + H(x + 1, y + 1)) - (H(x - 1, y - 1) + 2 * H(x - 1, y) + H(x - 1, y + 1));
-    const dy = (H(x - 1, y + 1) + 2 * H(x, y + 1) + H(x + 1, y + 1)) - (H(x - 1, y - 1) + 2 * H(x, y - 1) + H(x + 1, y - 1));
-    let nx = -dx * strength, ny = dy * strength, nz = 1;
-    const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
-    const i = (y * w + x) * 4;
-    d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
+  for (let y = 0; y < h; y++) {
+    const ym = ((y - 1 + h) % h) * w, y0 = y * w, yp = ((y + 1) % h) * w;
+    for (let x = 0; x < w; x++) {
+      const xm = (x - 1 + w) % w, xp = (x + 1) % w;
+      const a = hm[ym + xm], b = hm[ym + x], c = hm[ym + xp], dd = hm[y0 + xm], f = hm[y0 + xp], g = hm[yp + xm], hh = hm[yp + x], ii = hm[yp + xp];
+      const dx = (c + 2 * f + ii) - (a + 2 * dd + g), dy = (g + 2 * hh + ii) - (a + 2 * b + c);
+      let nx = -dx * strength, ny = dy * strength; const l = Math.sqrt(nx * nx + ny * ny + 1);
+      nx /= l; ny /= l; const nz = 1 / l, i = (y0 + x) * 4;
+      d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
+    }
   }
   ctx.putImageData(img, 0, 0);
   return tex(out, { srgb: false });
@@ -69,7 +73,7 @@ export function normalFromHeight(src, strength = 2) {
 
 /** Glazed subway tile, running bond. One texture repeat = 2m x 2m. */
 export function makeTile() {
-  const S = 1024, cols = 8, rows = 16, tw = S / cols, th = S / rows, r = rng(7);
+  const S = 512, cols = 8, rows = 16, tw = S / cols, th = S / rows, r = rng(7);
   const c = mk(S), b = mk(S), rr = mk(S);
   const x = c.getContext('2d'), y = b.getContext('2d'), q = rr.getContext('2d');
   x.fillStyle = '#5d6460'; x.fillRect(0, 0, S, S);
@@ -109,11 +113,11 @@ export function makeTile() {
 
 /** Stained concrete. One repeat = 2m x 2m with 1m slab joints. */
 export function makeConcrete({ base = 128, seed = 3, joints = true } = {}) {
-  const S = 1024, r = rng(seed);
+  const S = 512, r = rng(seed);
   const c = mk(S), ro = mk(S);
   const x = c.getContext('2d'), y = ro.getContext('2d');
   x.fillStyle = `rgb(${base},${base + 3},${base - 3})`; x.fillRect(0, 0, S, S);
-  blotches(x, S, 320, 20, 190, 0.1, r);
+  blotches(x, S, 150, 12, 100, 0.1, r);
   noise(x, S, S, 26, r);
   // oil / water stains: darker colour, but SHINY (low roughness)
   y.fillStyle = 'rgb(205,205,205)'; y.fillRect(0, 0, S, S);
@@ -142,7 +146,7 @@ export function makeConcrete({ base = 128, seed = 3, joints = true } = {}) {
   // height map for displacement: slab joints sink, cracks groove, blotches swell
   const hc = mk(S), hx = hc.getContext('2d'), hr = rng(seed + 100);
   hx.fillStyle = 'rgb(150,150,150)'; hx.fillRect(0, 0, S, S);
-  blotches(hx, S, 260, 20, 160, 0.22, hr);
+  blotches(hx, S, 120, 10, 85, 0.22, hr);
   noise(hx, S, S, 40, hr);
   if (joints) { hx.fillStyle = 'rgb(20,20,20)'; for (const p of [0, S / 2]) { hx.fillRect(p - 5, 0, 10, S); hx.fillRect(0, p - 5, S, 10); } }
   hx.strokeStyle = 'rgb(10,10,10)'; hx.lineWidth = 4;
@@ -159,7 +163,7 @@ export function makeConcrete({ base = 128, seed = 3, joints = true } = {}) {
 export function makeGravel() {
   const S = 512, c = mk(S), x = c.getContext('2d'), r = rng(21);
   x.fillStyle = 'rgb(28,28,28)'; x.fillRect(0, 0, S, S);
-  for (let k = 0; k < 1100; k++) {
+  for (let k = 0; k < 800; k++) {
     const px = r() * S, py = r() * S, rad = 7 + r() * 14, v = 110 + r() * 145;
     const g = x.createRadialGradient(px, py, 0, px, py, rad);
     g.addColorStop(0, `rgb(${v},${v},${v})`); g.addColorStop(0.7, `rgb(${v * 0.6},${v * 0.6},${v * 0.6})`); g.addColorStop(1, `rgb(${v * 0.2},${v * 0.2},${v * 0.2})`);
