@@ -817,7 +817,7 @@ function startLevel(idx, reuse = false) {
   closeLog();
   resetLoop(false);
   $('hStation').textContent = L.name; $('hTitle').textContent = L.title;
-  $('hint').textContent = L.hint; $('hint').style.opacity = 1; G.hintT = 14;
+  $('hint').textContent = L.hint + (document.pointerLockElement ? '' : '  (Mouse not captured? Hold the left button and drag to look.)'); $('hint').style.opacity = 1; G.hintT = 14;
   $('caption').style.opacity = 0;
   rebuildPips();
   try { localStorage.setItem('echoloops.level', String(idx)); } catch (e) {}
@@ -883,7 +883,8 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 document.addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement !== canvas || G.mode !== 'play') return;
+  // pointer lock when the browser grants it; otherwise hold the left button and drag to look
+  if (G.mode !== 'play' || (document.pointerLockElement !== canvas && !(e.buttons & 1))) return;
   player.yaw -= e.movementX * 0.0022;
   player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - e.movementY * 0.0022));
 });
