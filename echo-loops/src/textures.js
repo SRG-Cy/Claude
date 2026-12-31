@@ -1,0 +1,239 @@
+// Procedural PBR-ish textures drawn on canvases, so the game ships with zero image assets.
+import * as THREE from 'three';
+
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const mk = (w, h = w) => {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+};
+
+function tex(c, { srgb = true, repeat = true } = {}) {
+  const t = new THREE.CanvasTexture(c);
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+function noise(ctx, w, h, amp, rand) {
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rand() - 0.5) * amp;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function blotches(ctx, S, count, rmin, rmax, amax, rand, dark = true, light = true) {
+  for (let k = 0; k < count; k++) {
+    const x = rand() * S, y = rand() * S, r = rmin + rand() * (rmax - rmin);
+    const white = light && (!dark || rand() > 0.5);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const col = white ? '255,255,255' : '0,0,0';
+    g.addColorStop(0, `rgba(${col},${rand() * amax})`);
+    g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}
+
+/** Glazed subway tile, running bond. One texture repeat = 2m x 2m. */
+export function makeTile() {
+  const S = 1024, cols = 8, rows = 16, tw = S / cols, th = S / rows, r = rng(7);
+  const c = mk(S), b = mk(S);
+  const x = c.getContext('2d'), y = b.getContext('2d');
+  x.fillStyle = '#5d6460'; x.fillRect(0, 0, S, S);
+  y.fillStyle = '#000'; y.fillRect(0, 0, S, S);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const off = (j % 2) * tw / 2;
+      for (const dx of [0, -tw]) {
+        const px = i * tw + off + dx, py = j * th, v = r(), base = 192 + v * 26;
+        x.fillStyle = `rgb(${base - 6},${base + 2},${base - 2})`;
+        x.fillRect(px + 2, py + 2, tw - 4, th - 4);
+        x.fillStyle = 'rgba(255,255,255,.35)';
+        x.fillRect(px + 2, py + 2, tw - 4, 2); x.fillRect(px + 2, py + 2, 2, th - 4);
+        x.fillStyle = 'rgba(0,0,0,.22)';
+        x.fillRect(px + 2, py + th - 4, tw - 4, 2); x.fillRect(px + tw - 4, py + 2, 2, th - 4);
+        const h = 190 + v * 50 | 0;
+        y.fillStyle = `rgb(${h},${h},${h})`;
+        y.fillRect(px + 3, py + 3, tw - 6, th - 6);
+      }
+    }
+  }
+  // grime streaks running down from above
+  for (let k = 0; k < 70; k++) {
+    const px = r() * S, w = 6 + r() * 46;
+    const g = x.createLinearGradient(0, 0, 0, S);
+    g.addColorStop(0, 'rgba(50,48,34,0)');
+    g.addColorStop(1, `rgba(50,48,34,${0.05 + r() * 0.14})`);
+    x.fillStyle = g; x.fillRect(px, 0, w, S);
+  }
+  blotches(x, S, 90, 20, 120, 0.12, r, true, false);
+  noise(x, S, S, 16, r);
+  return { map: tex(c), bump: tex(b, { srgb: false }) };
+}
+
+/** Stained concrete. One repeat = 2m x 2m with 1m slab joints. */
+export function makeConcrete({ base = 128, seed = 3, joints = true } = {}) {
+  const S = 1024, r = rng(seed);
+  const c = mk(S), ro = mk(S);
+  const x = c.getContext('2d'), y = ro.getContext('2d');
+  x.fillStyle = `rgb(${base},${base + 3},${base - 3})`; x.fillRect(0, 0, S, S);
+  blotches(x, S, 320, 20, 190, 0.1, r);
+  noise(x, S, S, 26, r);
+  // oil / water stains: darker colour, but SHINY (low roughness)
+  y.fillStyle = 'rgb(205,205,205)'; y.fillRect(0, 0, S, S);
+  noise(y, S, S, 40, r);
+  for (let k = 0; k < 9; k++) {
+    const px = r() * S, py = r() * S, rad = 40 + r() * 110;
+    let g = x.createRadialGradient(px, py, 0, px, py, rad);
+    g.addColorStop(0, 'rgba(10,12,12,.35)'); g.addColorStop(1, 'rgba(10,12,12,0)');
+    x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+    g = y.createRadialGradient(px, py, 0, px, py, rad);
+    g.addColorStop(0, 'rgba(20,20,20,.85)'); g.addColorStop(1, 'rgba(20,20,20,0)');
+    y.fillStyle = g; y.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+  }
+  if (joints) {
+    x.fillStyle = 'rgba(0,0,0,.55)';
+    for (const p of [0, S / 2]) { x.fillRect(p - 2, 0, 4, S); x.fillRect(0, p - 2, S, 4); }
+  }
+  // hairline cracks
+  x.strokeStyle = 'rgba(0,0,0,.4)'; x.lineWidth = 1.5;
+  for (let k = 0; k < 7; k++) {
+    let px = r() * S, py = r() * S;
+    x.beginPath(); x.moveTo(px, py);
+    for (let s = 0; s < 14; s++) { px += (r() - 0.5) * 60; py += (r() - 0.3) * 50; x.lineTo(px, py); }
+    x.stroke();
+  }
+  return { map: tex(c), rough: tex(ro, { srgb: false }), bump: tex(c, { srgb: false }) };
+}
+
+/** Yellow tactile paving with raised domes. One repeat = 0.5m. */
+export function makeTactile() {
+  const S = 256, r = rng(11);
+  const c = mk(S), b = mk(S);
+  const x = c.getContext('2d'), y = b.getContext('2d');
+  x.fillStyle = '#c9a417'; x.fillRect(0, 0, S, S);
+  y.fillStyle = '#000'; y.fillRect(0, 0, S, S);
+  const n = 6, st = S / n;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const cx = (i + 0.5) * st, cy = (j + 0.5) * st;
+    let g = x.createRadialGradient(cx - 3, cy - 3, 1, cx, cy, st * 0.4);
+    g.addColorStop(0, '#f0d44a'); g.addColorStop(1, '#8c7510');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, st * 0.36, 0, 7); x.fill();
+    g = y.createRadialGradient(cx, cy, 0, cx, cy, st * 0.38);
+    g.addColorStop(0, '#fff'); g.addColorStop(1, '#000');
+    y.fillStyle = g; y.beginPath(); y.arc(cx, cy, st * 0.38, 0, 7); y.fill();
+  }
+  blotches(x, S, 40, 10, 50, 0.2, r, true, false);
+  noise(x, S, S, 30, r);
+  return { map: tex(c), bump: tex(b, { srgb: false }) };
+}
+
+/** Brushed, grooved steel for shutters and rails. One repeat = 2m. */
+export function makeSteel() {
+  const S = 512, r = rng(5);
+  const c = mk(S), b = mk(S);
+  const x = c.getContext('2d'), y = b.getContext('2d');
+  x.fillStyle = 'rgb(118,124,128)'; x.fillRect(0, 0, S, S);
+  y.fillStyle = '#bbb'; y.fillRect(0, 0, S, S);
+  for (let k = 0; k < 1400; k++) {
+    const py = r() * S, len = 40 + r() * 260, px = r() * S;
+    x.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.08})`;
+    x.fillRect(px, py, len, 1);
+  }
+  const slat = S / 10;
+  for (let j = 0; j < 10; j++) {
+    x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, j * slat, S, 4);
+    x.fillStyle = 'rgba(255,255,255,.15)'; x.fillRect(0, j * slat + 4, S, 2);
+    y.fillStyle = '#000'; y.fillRect(0, j * slat, S, 6);
+  }
+  for (let j = 0; j < 10; j++) for (const px of [14, S - 14]) {
+    x.fillStyle = 'rgba(30,30,30,.7)'; x.beginPath(); x.arc(px, j * slat + slat / 2, 4, 0, 7); x.fill();
+  }
+  blotches(x, S, 60, 20, 120, 0.12, r, true, false);
+  noise(x, S, S, 14, r);
+  return { map: tex(c), bump: tex(b, { srgb: false }) };
+}
+
+export function makeHazard() {
+  const S = 128, c = mk(S, 32), x = c.getContext('2d');
+  x.fillStyle = '#d8b216'; x.fillRect(0, 0, S, 32);
+  x.fillStyle = '#16181a';
+  for (let i = -2; i < 10; i++) {
+    x.beginPath(); x.moveTo(i * 16, 32); x.lineTo(i * 16 + 8, 32); x.lineTo(i * 16 + 40, 0); x.lineTo(i * 16 + 32, 0); x.fill();
+  }
+  const t = tex(c); return t;
+}
+
+/** Lit wall sign / lightbox poster. */
+export function makeSign(lines, { bg = '#0c2a63', fg = '#ffffff', w = 1024, h = 256, sub = '', accent = '' } = {}) {
+  const c = mk(w, h), x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, w, h);
+  if (accent) { x.fillStyle = accent; x.fillRect(0, h - 18, w, 18); x.fillRect(0, 0, w, 6); }
+  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const size = sub ? h * 0.42 : h * 0.5;
+  x.font = `700 ${size}px "Helvetica Neue", Arial, sans-serif`;
+  x.fillText(lines, w / 2, sub ? h * 0.4 : h * 0.5);
+  if (sub) { x.font = `500 ${h * 0.17}px "Helvetica Neue", Arial, sans-serif`; x.globalAlpha = 0.8; x.fillText(sub, w / 2, h * 0.76); }
+  const t = tex(c, { repeat: false });
+  return t;
+}
+
+/** Worn advertising poster (fictional). */
+export function makePoster(i) {
+  const palettes = [['#f4b73a', '#c4472b', 'MIND THE GAP'], ['#2c6e91', '#0d2b3e', 'ECHO FM 98.1'], ['#8bb36b', '#244b2e', 'LOST & FOUND'], ['#d86a8a', '#3b1230', 'NIGHT LINE']];
+  const [a, bcol, txt] = palettes[i % palettes.length], r = rng(40 + i);
+  const w = 400, h = 600, c = mk(w, h), x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, a); g.addColorStop(1, bcol);
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  for (let k = 0; k < 7; k++) {
+    x.fillStyle = `rgba(255,255,255,${0.05 + r() * 0.12})`;
+    x.beginPath(); x.arc(r() * w, r() * h, 30 + r() * 130, 0, 7); x.fill();
+  }
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '800 54px Arial, sans-serif';
+  const words = txt.split(' ');
+  words.forEach((wd, n) => x.fillText(wd, w / 2, 240 + n * 62));
+  // peeling edges + grime
+  blotches(x, 400, 40, 20, 140, 0.35, r, true, false);
+  noise(x, w, h, 40, r);
+  return tex(c, { repeat: false });
+}
+
+/** Radial glow disc for plate decals / light pools (additive). */
+export function makeGlow() {
+  const c = mk(256), x = c.getContext('2d');
+  const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  return tex(c, { repeat: false });
+}
+
+/**
+ * Box whose UVs are scaled to world metres, so one texture repeat always covers `tile` metres
+ * regardless of the box size.
+ */
+export function box(w, h, d, material, tile = 2) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const uv = g.attributes.uv;
+  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) {
+    const k = f * 4 + i;
+    uv.setXY(k, (uv.getX(k) * dims[f][0]) / tile, (uv.getY(k) * dims[f][1]) / tile);
+  }
+  const m = new THREE.Mesh(g, material);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}

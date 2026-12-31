@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Echo Loops — an abandoned-subway time-loop puzzle</title>
+<style>
+  :root { --ghost:#19d3c5; --warn:#ffb020; --ok:#38ff9c; --bad:#ff5a4a; --ink:#e9f1ef; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:#050808; color:var(--ink); overflow:hidden;
+    font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased; user-select:none; }
+  canvas#view { position:fixed; inset:0; width:100%; height:100%; display:block; outline:none; }
+
+  /* HUD */
+  #hud { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .4s; }
+  #hud.on { opacity:1; }
+  .tag { position:absolute; top:18px; left:22px; line-height:1.15; text-shadow:0 1px 8px #000; }
+  .tag b { display:block; font-size:13px; letter-spacing:.28em; color:var(--ghost); }
+  .tag span { font-size:24px; font-weight:700; letter-spacing:.04em; }
+  .timer { position:absolute; top:14px; left:50%; transform:translateX(-50%); text-align:center; text-shadow:0 1px 10px #000; }
+  .timer .t { font:700 40px/1 "SF Mono", Menlo, Consolas, monospace; letter-spacing:.04em; }
+  .timer .bar { width:230px; height:5px; background:rgba(255,255,255,.14); margin:8px auto 0; border-radius:3px; overflow:hidden; }
+  .timer .bar i { display:block; height:100%; width:100%; background:var(--ghost); transform-origin:left; }
+  .timer.low .t { color:var(--bad); } .timer.low .bar i { background:var(--bad); }
+  .loops { position:absolute; top:18px; right:22px; text-align:right; text-shadow:0 1px 8px #000; }
+  .loops b { display:block; font-size:13px; letter-spacing:.28em; color:var(--ghost); }
+  .loops span { font-size:24px; font-weight:700; }
+  .pips { margin-top:6px; height:14px; }
+  .pips i { display:inline-block; width:11px; height:11px; margin-left:5px; border-radius:50%; box-shadow:0 0 8px currentColor; background:currentColor; }
+  #hint { position:absolute; bottom:56px; left:50%; transform:translateX(-50%); width:min(720px,90vw); text-align:center;
+    font-size:17px; line-height:1.4; text-shadow:0 1px 10px #000, 0 0 3px #000; transition:opacity .8s; }
+  #keys { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); font-size:12px; letter-spacing:.14em; opacity:.6; white-space:nowrap; }
+  #keys kbd { font:inherit; border:1px solid rgba(255,255,255,.45); border-radius:3px; padding:1px 6px; margin:0 3px; }
+  #cross { position:absolute; left:50%; top:50%; width:5px; height:5px; margin:-2px 0 0 -2px; border-radius:50%; background:rgba(255,255,255,.65); box-shadow:0 0 6px #000; }
+  #toast { position:absolute; top:96px; left:50%; transform:translateX(-50%); font-size:15px; letter-spacing:.2em; color:var(--ghost); text-shadow:0 0 12px #000; opacity:0; transition:opacity .25s; }
+
+  /* overlays */
+  .card { position:fixed; inset:0; display:none; align-items:center; justify-content:center; text-align:center;
+    background:radial-gradient(ellipse at center, rgba(5,10,10,.55), rgba(2,4,4,.93)); backdrop-filter:blur(3px); z-index:5; }
+  .card.on { display:flex; }
+  .card .in { max-width:620px; padding:32px; }
+  h1 { margin:0; font-size:clamp(44px,8vw,84px); letter-spacing:.14em; font-weight:800; line-height:1;
+    text-shadow:0 0 30px rgba(25,211,197,.55); }
+  h1 em { color:var(--ghost); font-style:normal; }
+  h2 { margin:0 0 6px; font-size:34px; letter-spacing:.08em; }
+  .sub { color:#9fb2ae; letter-spacing:.32em; font-size:13px; margin:12px 0 28px; }
+  p { color:#b9c9c5; line-height:1.55; font-size:16px; margin:10px 0; }
+  .grid { display:grid; grid-template-columns:auto auto; gap:6px 18px; justify-content:center; margin:22px 0 26px; font-size:14px; text-align:left; color:#cfdcd9; }
+  .grid b { color:var(--ghost); letter-spacing:.12em; font-weight:700; }
+  button { pointer-events:auto; cursor:pointer; font:700 16px/1 inherit; letter-spacing:.24em; color:#021210; background:var(--ghost);
+    border:0; padding:15px 28px; margin:6px; border-radius:2px; transition:transform .1s, box-shadow .2s; box-shadow:0 0 0 rgba(25,211,197,0); }
+  button:hover { transform:translateY(-1px); box-shadow:0 0 24px rgba(25,211,197,.55); }
+  button.ghosty { background:transparent; color:var(--ghost); border:1px solid var(--ghost); }
+  .row { font-size:26px; letter-spacing:.2em; margin:14px 0; }
+  #fade { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity .5s; z-index:9; }
+  #nogl { display:none; position:fixed; inset:0; align-items:center; justify-content:center; text-align:center; z-index:20; background:#050808; padding:30px; }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+
+<div id="hud">
+  <div class="tag"><b id="hStation">PLATFORM 1</b><span id="hTitle">The Turnstile</span></div>
+  <div class="timer" id="hTimerBox"><div class="t" id="hTimer">00.0</div><div class="bar"><i id="hBar"></i></div></div>
+  <div class="loops"><b>LOOP</b><span id="hLoop">1</span><div class="pips" id="hPips"></div></div>
+  <div id="cross"></div>
+  <div id="toast"></div>
+  <div id="hint"></div>
+  <div id="keys"><kbd>WASD</kbd> move <kbd>SHIFT</kbd> run <kbd>R</kbd> end loop <kbd>Q</kbd> restart level <kbd>M</kbd> mute</div>
+</div>
+
+<div class="card on" id="startCard">
+  <div class="in">
+    <h1>ECHO<em>LOOPS</em></h1>
+    <div class="sub">LINE 7 &nbsp;·&nbsp; ABANDONED STATION</div>
+    <p>Every loop you live leaves an <b style="color:var(--ghost)">echo</b> behind — a ghost that replays exactly what you did.<br>Cooperate with your past selves to get out.</p>
+    <div class="grid">
+      <b>WASD</b><span>move</span>
+      <b>MOUSE</b><span>look</span>
+      <b>SHIFT</b><span>run</span>
+      <b>R</b><span>end this loop early</span>
+      <b>Q</b><span>restart the level</span>
+    </div>
+    <button id="btnStart">ENTER STATION</button>
+    <button id="btnNew" class="ghosty" style="display:none">START OVER</button>
+    <p style="font-size:12px;opacity:.55;margin-top:22px">Headphones recommended · click to capture mouse · Esc to pause</p>
+  </div>
+</div>
+
+<div class="card" id="pauseCard">
+  <div class="in"><h2>PAUSED</h2><div class="sub">THE STATION WAITS</div><button id="btnResume">RESUME</button></div>
+</div>
+
+<div class="card" id="doneCard">
+  <div class="in">
+    <h2 id="dTitle">PLATFORM CLEARED</h2>
+    <div class="sub" id="dSub"></div>
+    <div class="row" id="dRow"></div>
+    <p id="dText"></p>
+    <button id="btnNext">NEXT PLATFORM</button>
+    <button id="btnShare" class="ghosty">COPY RESULT</button>
+    <p id="dShare" style="font-size:13px;min-height:20px"></p>
+  </div>
+</div>
+
+<div id="fade"></div>
+<div id="nogl"><div><h2>WebGL is not available</h2><p>Echo Loops needs a browser with WebGL2 and hardware acceleration enabled.</p></div></div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
