@@ -74,5 +74,8 @@ export class Sfx {
   rewind() { this.burst({ f0: 3200, f1: 180, q: 3, dur: 0.5, gain: 0.18, wet: 0.5, attack: 0.02 }); this.tone({ f0: 700, f1: 80, dur: 0.5, gain: 0.08, type: 'sawtooth' }); }
   tick(urgent) { this.tone({ f0: urgent ? 1500 : 1000, dur: 0.05, gain: 0.05, type: 'square', wet: 0.1 }); }
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone({ f0: f, dur: 0.5, gain: 0.08, type: 'triangle', wet: 0.6, delay: i * 0.11 })); }
+  chime() { this.tone({ f0: 880, dur: 0.5, gain: 0.07, type: 'sine', wet: 0.8 }); this.tone({ f0: 660, dur: 0.7, gain: 0.07, type: 'sine', wet: 0.8, delay: 0.28 }); }
+  read() { this.tone({ f0: 1200, f1: 1800, dur: 0.12, gain: 0.05, type: 'triangle' }); this.burst({ f0: 3000, dur: 0.06, gain: 0.03 }); }
+  drip() { this.tone({ f0: 1700 + Math.random() * 500, f1: 900, dur: 0.07, gain: 0.04, wet: 0.9 }); }
   ghostSpawn() { this.tone({ f0: 300, f1: 900, dur: 0.3, gain: 0.05, type: 'sine', wet: 0.7 }); }
 }

@@ -48,13 +48,33 @@ function blotches(ctx, S, count, rmin, rmax, amax, rand, dark = true, light = tr
   }
 }
 
+
+/** Sobel height → tangent-space normal map (wraps at the edges so it tiles). */
+export function normalFromHeight(src, strength = 2) {
+  const w = src.width, h = src.height;
+  const sx = src.getContext('2d').getImageData(0, 0, w, h).data;
+  const out = mk(w, h), ctx = out.getContext('2d'), img = ctx.createImageData(w, h), d = img.data;
+  const H = (x, y) => sx[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (H(x + 1, y - 1) + 2 * H(x + 1, y) + H(x + 1, y + 1)) - (H(x - 1, y - 1) + 2 * H(x - 1, y) + H(x - 1, y + 1));
+    const dy = (H(x - 1, y + 1) + 2 * H(x, y + 1) + H(x + 1, y + 1)) - (H(x - 1, y - 1) + 2 * H(x, y - 1) + H(x + 1, y - 1));
+    let nx = -dx * strength, ny = dy * strength, nz = 1;
+    const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    const i = (y * w + x) * 4;
+    d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return tex(out, { srgb: false });
+}
+
 /** Glazed subway tile, running bond. One texture repeat = 2m x 2m. */
 export function makeTile() {
   const S = 1024, cols = 8, rows = 16, tw = S / cols, th = S / rows, r = rng(7);
-  const c = mk(S), b = mk(S);
-  const x = c.getContext('2d'), y = b.getContext('2d');
+  const c = mk(S), b = mk(S), rr = mk(S);
+  const x = c.getContext('2d'), y = b.getContext('2d'), q = rr.getContext('2d');
   x.fillStyle = '#5d6460'; x.fillRect(0, 0, S, S);
   y.fillStyle = '#000'; y.fillRect(0, 0, S, S);
+  q.fillStyle = 'rgb(255,255,0)'; q.fillRect(0, 0, S, S);
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       const off = (j % 2) * tw / 2;
@@ -69,6 +89,8 @@ export function makeTile() {
         const h = 190 + v * 50 | 0;
         y.fillStyle = `rgb(${h},${h},${h})`;
         y.fillRect(px + 3, py + 3, tw - 6, th - 6);
+        q.fillStyle = `rgb(255,${40 + v * 50 | 0},0)`;           // glazed face: low roughness
+        q.fillRect(px + 3, py + 3, tw - 6, th - 6);
       }
     }
   }
@@ -82,7 +104,7 @@ export function makeTile() {
   }
   blotches(x, S, 90, 20, 120, 0.12, r, true, false);
   noise(x, S, S, 16, r);
-  return { map: tex(c), bump: tex(b, { srgb: false }) };
+  return { map: tex(c), bump: tex(b, { srgb: false }), normal: normalFromHeight(b, 2.2), rough: tex(rr, { srgb: false }) };
 }
 
 /** Stained concrete. One repeat = 2m x 2m with 1m slab joints. */
@@ -117,7 +139,67 @@ export function makeConcrete({ base = 128, seed = 3, joints = true } = {}) {
     for (let s = 0; s < 14; s++) { px += (r() - 0.5) * 60; py += (r() - 0.3) * 50; x.lineTo(px, py); }
     x.stroke();
   }
-  return { map: tex(c), rough: tex(ro, { srgb: false }), bump: tex(c, { srgb: false }) };
+  // height map for displacement: slab joints sink, cracks groove, blotches swell
+  const hc = mk(S), hx = hc.getContext('2d'), hr = rng(seed + 100);
+  hx.fillStyle = 'rgb(150,150,150)'; hx.fillRect(0, 0, S, S);
+  blotches(hx, S, 260, 20, 160, 0.22, hr);
+  noise(hx, S, S, 40, hr);
+  if (joints) { hx.fillStyle = 'rgb(20,20,20)'; for (const p of [0, S / 2]) { hx.fillRect(p - 5, 0, 10, S); hx.fillRect(0, p - 5, S, 10); } }
+  hx.strokeStyle = 'rgb(10,10,10)'; hx.lineWidth = 4;
+  for (let k = 0; k < 9; k++) {
+    let px = hr() * S, py = hr() * S;
+    hx.beginPath(); hx.moveTo(px, py);
+    for (let q = 0; q < 16; q++) { px += (hr() - 0.5) * 70; py += (hr() - 0.3) * 60; hx.lineTo(px, py); }
+    hx.stroke();
+  }
+  return { map: tex(c), rough: tex(ro, { srgb: false }), bump: tex(c, { srgb: false }), height: tex(hc, { srgb: false }), normal: normalFromHeight(hc, 2.4) };
+}
+
+/** Loose gravel (ballast) height map, 1.5m repeat. */
+export function makeGravel() {
+  const S = 512, c = mk(S), x = c.getContext('2d'), r = rng(21);
+  x.fillStyle = 'rgb(28,28,28)'; x.fillRect(0, 0, S, S);
+  for (let k = 0; k < 1100; k++) {
+    const px = r() * S, py = r() * S, rad = 7 + r() * 14, v = 110 + r() * 145;
+    const g = x.createRadialGradient(px, py, 0, px, py, rad);
+    g.addColorStop(0, `rgb(${v},${v},${v})`); g.addColorStop(0.7, `rgb(${v * 0.6},${v * 0.6},${v * 0.6})`); g.addColorStop(1, `rgb(${v * 0.2},${v * 0.2},${v * 0.2})`);
+    x.fillStyle = g; x.beginPath(); x.ellipse(px, py, rad, rad * (0.6 + r() * 0.4), r() * 3, 0, 7); x.fill();
+  }
+  const colour = mk(S), cx = colour.getContext('2d');
+  cx.drawImage(c, 0, 0); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = 'rgb(190,182,168)'; cx.fillRect(0, 0, S, S);
+  return { height: tex(c, { srgb: false }), normal: normalFromHeight(c, 3), map: tex(colour) };
+}
+
+/** Rubble mound: radial height map (not tiled) that JS can also sample to seat loose stones on it. */
+export function makeMound() {
+  const S = 128, c = mk(S), x = c.getContext('2d'), img = x.createImageData(S, S), r = rng(77);
+  const data = new Float32Array(S * S);
+  const ph = [r() * 6, r() * 6, r() * 6];
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const u = i / (S - 1) * 2 - 1, v = j / (S - 1) * 2 - 1, d = Math.hypot(u, v);
+    const base = Math.max(0, 1 - d * d * 1.25);
+    const n = 0.72 + 0.28 * Math.sin(u * 9 + ph[0]) * Math.cos(v * 8 + ph[1]) + 0.12 * Math.sin((u + v) * 17 + ph[2]);
+    const h = Math.max(0, Math.min(1, base * base * n * (0.9 + r() * 0.12)));
+    data[j * S + i] = h;
+    const k = (j * S + i) * 4, g = h * 255;
+    img.data[k] = img.data[k + 1] = img.data[k + 2] = g; img.data[k + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace;
+  return { height: t, normal: normalFromHeight(c, 4.4), data, S, sample: (u, v) => data[Math.min(S - 1, Math.max(0, Math.round(v * (S - 1)))) * S + Math.min(S - 1, Math.max(0, Math.round(u * (S - 1))))] };
+}
+
+/** Irregular blob alpha for puddles (uses the green channel). */
+export function makePuddleAlpha() {
+  const S = 256, c = mk(S), x = c.getContext('2d'), r = rng(31);
+  x.fillStyle = '#000'; x.fillRect(0, 0, S, S);
+  for (let k = 0; k < 14; k++) {
+    const px = S / 2 + (r() - 0.5) * S * 0.45, py = S / 2 + (r() - 0.5) * S * 0.45, rad = S * (0.12 + r() * 0.18);
+    const g = x.createRadialGradient(px, py, 0, px, py, rad);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.75, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+  }
+  return tex(c, { srgb: false, repeat: false });
 }
 
 /** Yellow tactile paving with raised domes. One repeat = 0.5m. */
@@ -145,10 +227,11 @@ export function makeTactile() {
 /** Brushed, grooved steel for shutters and rails. One repeat = 2m. */
 export function makeSteel() {
   const S = 512, r = rng(5);
-  const c = mk(S), b = mk(S);
-  const x = c.getContext('2d'), y = b.getContext('2d');
+  const c = mk(S), b = mk(S), orm = mk(S);
+  const x = c.getContext('2d'), y = b.getContext('2d'), o = orm.getContext('2d');
   x.fillStyle = 'rgb(118,124,128)'; x.fillRect(0, 0, S, S);
   y.fillStyle = '#bbb'; y.fillRect(0, 0, S, S);
+  o.fillStyle = 'rgb(255,95,235)'; o.fillRect(0, 0, S, S);            // G = roughness, B = metalness
   for (let k = 0; k < 1400; k++) {
     const py = r() * S, len = 40 + r() * 260, px = r() * S;
     x.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.08})`;
@@ -164,8 +247,18 @@ export function makeSteel() {
     x.fillStyle = 'rgba(30,30,30,.7)'; x.beginPath(); x.arc(px, j * slat + slat / 2, 4, 0, 7); x.fill();
   }
   blotches(x, S, 60, 20, 120, 0.12, r, true, false);
+  // rust: orange-brown on the colour map, rough + non-metallic in the ORM map
+  for (let k = 0; k < 46; k++) {
+    const px = r() * S, py = r() * S, rad = 14 + r() * 70;
+    let g = x.createRadialGradient(px, py, 0, px, py, rad);
+    g.addColorStop(0, `rgba(${110 + r() * 40},${52 + r() * 22},22,${0.55 + r() * 0.35})`); g.addColorStop(1, 'rgba(110,52,22,0)');
+    x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+    g = o.createRadialGradient(px, py, 0, px, py, rad);
+    g.addColorStop(0, 'rgba(255,225,30,0.95)'); g.addColorStop(1, 'rgba(255,95,235,0)');
+    o.fillStyle = g; o.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+  }
   noise(x, S, S, 14, r);
-  return { map: tex(c), bump: tex(b, { srgb: false }) };
+  return { map: tex(c), bump: tex(b, { srgb: false }), orm: tex(orm, { srgb: false }), normal: normalFromHeight(b, 2) };
 }
 
 export function makeHazard() {

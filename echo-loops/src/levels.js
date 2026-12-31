@@ -8,6 +8,7 @@ export const LEVELS = [
     plates: [{ id: 'A', x: -3.6, z: 6.5 }],
     gates: [{ id: 'G1', z: 0, needs: ['A'] }],
     pillars: [10, -8, -12],
+    vents: [{ x: 2.4, z: -6 }, { x: -4.9, z: 8.5 }], leaks: [{ x: -2.4, z: -4.5 }],
     hint: 'Step on the glowing plate, then press R. Your echo will hold it down for you.',
   },
   {
@@ -16,6 +17,7 @@ export const LEVELS = [
     plates: [{ id: 'A', x: -4.4, z: 8.5 }, { id: 'B', x: 2.2, z: 5 }],
     gates: [{ id: 'G1', z: -1, needs: ['A', 'B'] }],
     pillars: [11, -7, -11],
+    vents: [{ x: 2.7, z: -7 }, { x: -4.9, z: 2 }], leaks: [{ x: 0.3, z: 6.8 }],
     hint: 'One door, two locks. You are going to need two echoes.',
   },
   {
@@ -24,6 +26,7 @@ export const LEVELS = [
     plates: [{ id: 'A', x: -3.6, z: 10 }, { id: 'B', x: 1.8, z: -2.5 }],
     gates: [{ id: 'G1', z: 4, needs: ['A'] }, { id: 'G2', z: -10, needs: ['B'] }],
     pillars: [8, -6, -15, -19],
+    vents: [{ x: 2.6, z: 9 }, { x: -4.9, z: -14 }], leaks: [{ x: -2.4, z: -17.5 }, { x: 0.6, z: 12 }],
     hint: 'Each echo can open the way for the next one.',
   },
   {
@@ -32,6 +35,7 @@ export const LEVELS = [
     plates: [{ id: 'A', x: -3.8, z: 13 }, { id: 'B', x: 2, z: 3 }, { id: 'C', x: -3.8, z: -7 }],
     gates: [{ id: 'G1', z: 8, needs: ['A'] }, { id: 'G2', z: -2, needs: ['B'] }, { id: 'G3', z: -13, needs: ['C'] }],
     pillars: [11, -5, -9, -19, -24],
+    vents: [{ x: 2.6, z: -9 }, { x: -4.9, z: 5 }, { x: 2.6, z: -26 }], leaks: [{ x: -2.2, z: -21 }, { x: 0.8, z: 10 }],
     hint: 'Three gates, three echoes. Plan your loops. The last train will not wait.',
   },
 ];
